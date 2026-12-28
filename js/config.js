@@ -23,6 +23,8 @@ window.STORE = {
     heroImage: 'images/home-hero.webp',
     heroImageMobile: '',
     featureImage: '',
+    // video: muted, looping clip above the three set-up steps (.webm or .mp4). Empty = no video.
+    video: 'media/installed-in-30-minutes.webm',
   },
 
   // Your business details. Shown on the Contact and Legal notice pages and required before going live.

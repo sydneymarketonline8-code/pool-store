@@ -46,6 +46,7 @@ const types = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript',
   '.json': 'application/json', '.csv': 'text/csv; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon',
+  '.webm': 'video/webm', '.mp4': 'video/mp4',
 };
 const IMAGE_NAME = /^[a-z0-9][a-z0-9._-]{0,120}\.(jpe?g|png|webp|gif)$/i;
 const BACKUP_NAME = /^products-[\dT-]+\.csv$/;

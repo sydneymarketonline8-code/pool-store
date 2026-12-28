@@ -278,6 +278,7 @@
       </div></section>
       <section class="section soft"><div class="wrap">
         <div class="section-head center"><h2>${t('Swimming in three steps')}</h2></div>
+        ${H.video ? `<div class="steps-video"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="${esc(imgUrl(H.video))}"></video></div>` : ''}
         <ol class="steps">${steps.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
       </div></section>
       <section class="cta-band"><div class="wrap">
@@ -665,6 +666,22 @@
     return `<div class="wrap empty"><h1>${t('Page not found')}</h1><a class="btn" href="/">${t('Back to home')}</a></div>`;
   }
 
+  // Home video: load only when it scrolls near, play while visible, never autoplay for reduced motion.
+  let videoObserver;
+  function lazyVideos() {
+    if (videoObserver) videoObserver.disconnect();
+    const vids = main.querySelectorAll('video[data-src]');
+    if (!vids.length) return;
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const load = v => { if (!v.src) { v.src = v.dataset.src; if (still) { v.controls = true; v.removeAttribute('aria-hidden'); v.removeAttribute('tabindex'); v.preload = 'metadata'; } } };
+    if (!('IntersectionObserver' in window)) { vids.forEach(load); return; }
+    videoObserver = new IntersectionObserver(entries => entries.forEach(({ target: v, isIntersecting }) => {
+      if (isIntersecting) { load(v); if (!still) v.play().catch(() => {}); }
+      else if (v.src && !still) v.pause();
+    }), { rootMargin: '300px 0px' });
+    vids.forEach(v => videoObserver.observe(v));
+  }
+
   // ---------- router ----------
   const SIMPLE_TITLES = { cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', 'order-complete': 'Order complete', 'order-received': 'Order received' };
   function render() {
@@ -689,6 +706,7 @@
     else if (PAGE_TITLES[a]) html = viewInfoPage(a);
     else html = viewNotFound();
     main.innerHTML = html;
+    lazyVideos();
     const head = headFor(a, b);
     if (SIMPLE_TITLES[a]) head.title = `${t(SIMPLE_TITLES[a])} – ${STORE.name}`;
     else if (a === 'search') head.title = `${t('Search')} – ${STORE.name}`;

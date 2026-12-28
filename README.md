@@ -156,4 +156,5 @@ The shop is available in English and the other 23 official EU languages.
   - `heroImage`: the top banner, about 1920 × 800 px. The headline sits on the left, so keep that side calm. Without it the banner shows a blue gradient.
   - `heroImageMobile` (optional): a portrait version for phones, about 800 × 1000 px.
   - `featureImage` (optional): the picture beside "Why Drop Stitch?", about 1000 × 1250 px. Without it a product photo is used.
+  - `video` (optional): a muted, looping clip above the three set-up steps, e.g. `media/installed-in-30-minutes.webm`. Put the file in `media/` and commit it; Vercel serves it from its CDN. It loads only when a visitor scrolls near it, pauses when off screen, and shows play controls instead of autoplaying for visitors who prefer reduced motion. Leave empty for no video.
 - Home page texts (headline, steps, FAQ) are in `viewHome()` in `js/app.js`; their translations are in `js/i18n/<code>.js`. The FAQ is repeated in `tools/seo.mjs` for search engines, so change both together.
