@@ -131,7 +131,16 @@ export function pageMeta(pathname, search, base, catalogue, site) {
     lds.push({ '@context': 'https://schema.org', '@type': 'Organization', name: store.business?.legalName || name, url: base + '/',
       ...(store.business?.email ? { email: store.business.email } : {}), ...(store.business?.phone ? { telephone: store.business.phone } : {}),
       ...(store.business?.address ? { address: store.business.address } : {}) });
-    content = `<h1>${esc(tagline)}</h1><h2>${t('Categories')}</h2><ul>${categories.map(c => `<li><a href="/product-category/${esc(c.slug)}">${esc(cName(c.name))}</a> (${c.count})</li>`).join('')}</ul><h2>${t('Shop all products')}</h2>${productList(products)}`;
+    // Keep these questions in step with viewHome() in js/app.js.
+    const free = store.shipping?.freeEU;
+    const faq = [[t('How much does delivery cost?'), free ? t('Delivery is free to all 27 EU countries. We email you when your order ships.') : t('Delivery to EU countries; shipping is calculated at checkout.')],
+      [t('How can I pay?'), t('By card and other online methods through Stripe, or by bank transfer.')],
+      [t('Can I return a product?'), t('Yes. You have 14 days to withdraw from your purchase without giving a reason.')],
+      [t('Do I need tools to set up a pool?'), t('No special tools are needed. Everything required is included, with step-by-step instructions. An electric pump makes inflating quicker.')],
+      [t('Which size should I choose?'), t('Each pool page has a size table with the dimensions and the recommended number of people. Contact us if you are unsure.')]];
+    lds.push({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang,
+      mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
+    content = `<h1>${t('Inflatable pools, built to last')}</h1><p>${t('Rigid Drop Stitch walls and a quick set-up, without any building work.')}${free ? ' ' + t('Free delivery to all 27 EU countries.') : ''}</p><h2>${t('Categories')}</h2><ul>${categories.map(c => `<li><a href="/product-category/${esc(c.slug)}">${esc(cName(c.name))}</a> (${c.count})</li>`).join('')}</ul><h2>${t('Shop all products')}</h2>${productList(products)}<h2>${t('Frequently asked questions')}</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`;
   } else if (a === 'product' && b && parts.length === 2) {
     const p = products.find(x => x.slug === b);
     if (!p) notFound();

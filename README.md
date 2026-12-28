@@ -152,3 +152,8 @@ The shop is available in English and the other 23 official EU languages.
 
 - `js/config.js`: store name, tagline and business details
 - `js/pages.js`: text for the About, Contact and legal pages
+- Home page images: upload them in the admin (Images), then set the paths under `home` in `js/config.js`.
+  - `heroImage`: the top banner, about 1920 × 800 px. The headline sits on the left, so keep that side calm. Without it the banner shows a blue gradient.
+  - `heroImageMobile` (optional): a portrait version for phones, about 800 × 1000 px.
+  - `featureImage` (optional): the picture beside "Why Drop Stitch?", about 1000 × 1250 px. Without it a product photo is used.
+- Home page texts (headline, steps, FAQ) are in `viewHome()` in `js/app.js`; their translations are in `js/i18n/<code>.js`. The FAQ is repeated in `tools/seo.mjs` for search engines, so change both together.

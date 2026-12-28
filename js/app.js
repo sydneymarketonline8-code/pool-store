@@ -217,29 +217,77 @@
   const setParams = (base, params) => { const s = params.toString(); return base + (s ? '?' + s : ''); };
 
   // ---------- views ----------
+  const TRUST_ICONS = {
+    truck: '<path d="M3 6h11v9H3zM14 9h4l3 3v3h-7z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>',
+    card: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    back: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  };
+  const icon = n => `<svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${TRUST_ICONS[n]}</svg>`;
+
+  // Home page. Banner and feature images are set in js/config.js (home); without them the
+  // banner shows a colour gradient and the Drop Stitch section uses a product photo.
   function viewHome() {
-    const tiles = categories.filter(c => c.slug !== 'accessories')
-      .map(c => `<a class="cat-tile" href="/product-category/${c.slug}"><strong>${esc(cName(c.name))}</strong><span>${t('{n} products', { n: c.count })}</span></a>`).join('');
-    const pools = products.filter(p => p.categories.includes('Pools'));
-    const furniture = products.filter(p => p.categories.includes('Inflatable Furniture'));
+    const H = STORE.home || {};
+    const firstImg = list => { const p = list.find(hasImg); return p ? imgUrl(p.images[0]) : ''; };
+    const tiles = categories.filter(c => c.slug !== 'accessories').map(c => {
+      const src = firstImg(products.filter(p => p.categories.includes(c.name)));
+      return `<a class="cat-tile${src ? ' has-img' : ''}" href="/product-category/${c.slug}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}
+        <span class="cat-label"><strong>${esc(cName(c.name))}</strong><span>${t('{n} products', { n: c.count })}</span></span></a>`;
+    }).join('');
+    const featured = products.slice(0, 8);
+    const featureImg = H.featureImage ? imgUrl(H.featureImage) : firstImg([bySlug['drop-stitch-inflatable-round-pool'], ...products].filter(Boolean));
+    const heroStyle = [H.heroImage && `--hero:url('${imgUrl(H.heroImage)}')`, H.heroImageMobile && `--hero-m:url('${imgUrl(H.heroImageMobile)}')`].filter(Boolean).join(';');
+    const trust = [['truck', FREE ? t('Free delivery to all 27 EU countries') : t('Delivery to all EU countries')],
+      ['card', t('Pay by card or bank transfer')], ['back', t('14-day right of withdrawal')], ['shield', t('2-year legal guarantee')]];
+    const points = [[t('Firm and stable'), t('Inflated walls and seats stay rigid and keep their shape.')],
+      [t('Packs small'), t('Let the air out and it folds down to fit in a car boot or cupboard.')],
+      [t('Quick to set up'), t('No building work and no special tools: just inflate and fill.')]];
+    const steps = [[t('Unpack and inflate'), t('Lay the pool flat on level ground and inflate the walls with an electric pump.')],
+      [t('Add filtration'), t('Connect a sand filter to keep the water clean and clear.')],
+      [t('Fill and enjoy'), t('Fill with water, cover it between swims and enjoy the summer.')]];
+    const faq = [[t('How much does delivery cost?'), FREE ? t('Delivery is free to all 27 EU countries. We email you when your order ships.') : t('Delivery to EU countries; shipping is calculated at checkout.')],
+      [t('How can I pay?'), t('By card and other online methods through Stripe, or by bank transfer.')],
+      [t('Can I return a product?'), t('Yes. You have 14 days to withdraw from your purchase without giving a reason.')],
+      [t('Do I need tools to set up a pool?'), t('No special tools are needed. Everything required is included, with step-by-step instructions. An electric pump makes inflating quicker.')],
+      [t('Which size should I choose?'), t('Each pool page has a size table with the dimensions and the recommended number of people. Contact us if you are unsure.')]];
     return `
-      <section class="hero"><div class="wrap">
-        <h1>${esc(t(STORE.tagline))}</h1>
-        <p>${t('Browse {n} products across {c} categories, with prices in euros.', { n: products.length, c: categories.length })}${FREE ? ' ' + t('Free delivery to all EU countries.') : ''}</p>
-        <a class="btn" href="/shop">${t('Shop all products')}</a>
-        <a class="btn ghost" href="/product-category/pools">${t('View pools')}</a>
+      <section class="hero hero-banner${H.heroImage ? ' has-img' : ''}"${heroStyle ? ` style="${esc(heroStyle)}"` : ''}><div class="wrap">
+        <h1>${t('Inflatable pools, built to last')}</h1>
+        <p>${t('Rigid Drop Stitch walls and a quick set-up, without any building work.')}${FREE ? ' ' + t('Free delivery to all 27 EU countries.') : ''}</p>
+        <div class="hero-btns"><a class="btn" href="/product-category/pools">${t('View pools')}</a>
+        <a class="btn ghost" href="/shop">${t('Shop all products')}</a></div>
       </div></section>
+      <section class="trust"><ul class="wrap">${trust.map(([i, s]) => `<li>${icon(i)}<span>${s}</span></li>`).join('')}</ul></section>
       <section class="section"><div class="wrap">
         <div class="section-head"><h2>${t('Shop by category')}</h2></div>
         <div class="cat-tiles">${tiles}</div>
       </div></section>
       <section class="section soft"><div class="wrap">
-        <div class="section-head"><h2>${t('Pools')}</h2><a href="/product-category/pools">${t('See all pools')}</a></div>
-        <ul class="grid">${pools.map(card).join('')}</ul>
+        <div class="section-head"><h2>${t('Our products')}</h2><a href="/shop">${t('Shop all {n} products →', { n: products.length })}</a></div>
+        <ul class="grid">${featured.map(card).join('')}</ul>
       </div></section>
-      <section class="section"><div class="wrap">
-        <div class="section-head"><h2>${t('Inflatable furniture')}</h2><a href="/product-category/inflatable-furniture">${t('See all furniture')}</a></div>
-        <ul class="grid">${furniture.map(card).join('')}</ul>
+      <section class="section"><div class="wrap split">
+        ${featureImg ? `<div class="split-img"><img src="${esc(featureImg)}" alt="" loading="lazy"></div>` : ''}
+        <div class="split-text">
+          <h2>${t('Why Drop Stitch?')}</h2>
+          <p>${t('Thousands of fine threads join the two outer layers, so the walls are firm when inflated and pack small when empty.')}</p>
+          <ol class="points">${points.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+          <a class="btn" href="/product-category/pools">${t('View pools')}</a>
+        </div>
+      </div></section>
+      <section class="section soft"><div class="wrap">
+        <div class="section-head center"><h2>${t('Swimming in three steps')}</h2></div>
+        <ol class="steps">${steps.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
+      </div></section>
+      <section class="cta-band"><div class="wrap">
+        <div><h2>${t('Ready to dive in?')}</h2><p>${t('Find the right size for your garden.')}${FREE ? ' ' + t('Free delivery to all EU countries.') : ''}</p></div>
+        <a class="btn" href="/shop">${t('Shop all products')}</a>
+      </div></section>
+      <section class="section"><div class="wrap faq">
+        <h2>${t('Frequently asked questions')}</h2>
+        ${faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}
+        <p class="faq-more">${t('See <a href="/shipping">shipping</a> and <a href="/returns">returns</a>.')}</p>
       </div></section>`;
   }
 
