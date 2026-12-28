@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galerija",
     "Previous photos": "Prejšnje fotografije",
     "Next photos": "Naslednje fotografije",
+    "Customer reviews": "Mnenja kupcev",
+    "Rating: {n} out of 5": "Ocena: {n} od 5",
+    "We only publish reviews from customers who ordered from us.": "Objavljamo samo mnenja kupcev, ki so naročili pri nas.",
   },
   fill: {
     store: 'naša trgovina',

@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galerie",
     "Previous photos": "Předchozí fotky",
     "Next photos": "Další fotky",
+    "Customer reviews": "Hodnocení zákazníků",
+    "Rating: {n} out of 5": "Hodnocení: {n} z 5",
+    "We only publish reviews from customers who ordered from us.": "Zveřejňujeme pouze recenze zákazníků, kteří u nás nakoupili.",
   },
   fill: {
     store: 'náš obchod',

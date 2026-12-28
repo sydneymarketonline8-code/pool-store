@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galleri",
     "Previous photos": "Föregående bilder",
     "Next photos": "Nästa bilder",
+    "Customer reviews": "Kundrecensioner",
+    "Rating: {n} out of 5": "Betyg: {n} av 5",
+    "We only publish reviews from customers who ordered from us.": "Vi publicerar bara recensioner från kunder som har beställt hos oss.",
   },
   fill: {
     store: 'vår butik',

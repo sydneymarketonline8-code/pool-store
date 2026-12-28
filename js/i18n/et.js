@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galerii",
     "Previous photos": "Eelmised fotod",
     "Next photos": "Järgmised fotod",
+    "Customer reviews": "Klientide arvustused",
+    "Rating: {n} out of 5": "Hinnang: {n}/5",
+    "We only publish reviews from customers who ordered from us.": "Avaldame ainult nende klientide arvustusi, kes on meilt tellinud.",
   },
   fill: {
     store: 'meie pood',

@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galeria",
     "Previous photos": "Fotos anteriores",
     "Next photos": "Fotos seguintes",
+    "Customer reviews": "Avaliações de clientes",
+    "Rating: {n} out of 5": "Classificação: {n} de 5",
+    "We only publish reviews from customers who ordered from us.": "Só publicamos avaliações de clientes que encomendaram connosco.",
   },
   fill: {
     store: 'a nossa loja',

@@ -136,6 +136,15 @@ button, input, select { font: inherit; color: inherit; }
 .steps h3 { font-size: 1.15rem; }
 .steps-video { max-width: 960px; margin: 0 auto 2rem; border-radius: var(--radius); overflow: hidden; background: #0b2a35; box-shadow: var(--shadow); aspect-ratio: 16 / 9; }
 .gallery-sec { overflow: hidden; }
+.reviews { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; }
+.reviews li { background: #fff; border-radius: var(--radius); padding: 1.5rem; box-shadow: var(--shadow); display: flex; flex-direction: column; }
+.reviews .stars { color: #f2a33a; font-size: 1.15rem; letter-spacing: 2px; margin-bottom: .6rem; }
+.reviews .stars .off { color: #d5dde2; }
+.reviews blockquote { margin: 0 0 1rem; flex: 1; }
+.reviews blockquote p { margin: 0; white-space: pre-line; }
+.reviews .who { margin: 0; color: var(--muted); font-size: .92rem; }
+.reviews .who strong { color: var(--ink); }
+.reviews-note { text-align: center; color: var(--muted); font-size: .88rem; margin: 1.25rem 0 0; }
 .strip-nav { display: flex; gap: .4rem; }
 .strip-nav .icon-btn { border: 1px solid var(--line, #dde3e8); }
 .gallery-strip { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: max(16px, calc((100vw - var(--wrap)) / 2 + 16px)); padding: 0 max(16px, calc((100vw - var(--wrap)) / 2 + 16px)) 10px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }

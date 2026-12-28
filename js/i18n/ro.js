@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galerie",
     "Previous photos": "Fotografiile anterioare",
     "Next photos": "Fotografiile următoare",
+    "Customer reviews": "Recenzii de la clienți",
+    "Rating: {n} out of 5": "Evaluare: {n} din 5",
+    "We only publish reviews from customers who ordered from us.": "Publicăm doar recenzii de la clienți care au comandat de la noi.",
   },
   fill: {
     store: 'magazinul nostru',

@@ -237,6 +237,9 @@
     }).join('');
     const featured = products.slice(0, 8);
     const gallery = Array.isArray(H.gallery) ? H.gallery.filter(Boolean) : [];
+    const reviews = (Array.isArray(H.reviews) ? H.reviews : []).filter(r => r && r.name && r.text);
+    const month = d => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); if (!m) return ''; try { return new Intl.DateTimeFormat(LANG === 'en' ? 'en-IE' : LANG, { month: 'long', year: 'numeric' }).format(new Date(+m[1], +m[2] - 1, 1)); } catch { return d; } };
+    const stars = n => { n = Math.max(0, Math.min(5, Math.round(+n || 0))); return n ? `<div class="stars" role="img" aria-label="${esc(t('Rating: {n} out of 5', { n }))}"><span aria-hidden="true">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span></div>` : ''; };
     const featureImg = H.featureImage ? imgUrl(H.featureImage) : firstImg([bySlug['drop-stitch-inflatable-round-pool'], ...products].filter(Boolean));
     const heroStyle = [H.heroImage && `--hero:url('${imgUrl(H.heroImage)}')`, H.heroImageMobile && `--hero-m:url('${imgUrl(H.heroImageMobile)}')`].filter(Boolean).join(';');
     const trust = [['truck', FREE ? t('Free delivery to all 27 EU countries') : t('Delivery to all EU countries')],
@@ -289,6 +292,13 @@
         </div></div></div>
         <div class="gallery-strip" role="region" aria-labelledby="gallery-title" tabindex="0">${gallery.map(src => `<img src="${esc(imgUrl(src))}" alt="" loading="lazy" decoding="async">`).join('')}</div>
       </section>` : ''}
+      ${reviews.length ? `<section class="section soft"><div class="wrap">
+        <div class="section-head center"><h2>${t('Customer reviews')}</h2></div>
+        <ul class="reviews">${reviews.map(r => `<li>${stars(r.rating)}
+          <blockquote${r.lang ? ` lang="${esc(r.lang)}"` : ''}><p>${esc(r.text)}</p></blockquote>
+          <p class="who"><strong>${esc(r.name)}</strong>${[r.country, month(r.date)].filter(Boolean).map(x => ` · ${esc(x)}`).join('')}</p></li>`).join('')}</ul>
+        <p class="reviews-note">${t('We only publish reviews from customers who ordered from us.')}</p>
+      </div></section>` : ''}
       <section class="cta-band"><div class="wrap">
         <div><h2>${t('Ready to dive in?')}</h2><p>${t('Find the right size for your garden.')}${FREE ? ' ' + t('Free delivery to all EU countries.') : ''}</p></div>
         <a class="btn" href="/shop">${t('Shop all products')}</a>

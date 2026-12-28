@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Галерия",
     "Previous photos": "Предишни снимки",
     "Next photos": "Следващи снимки",
+    "Customer reviews": "Отзиви от клиенти",
+    "Rating: {n} out of 5": "Оценка: {n} от 5",
+    "We only publish reviews from customers who ordered from us.": "Публикуваме само отзиви от клиенти, които са поръчали от нас.",
   },
   fill: {
     store: 'нашият магазин',

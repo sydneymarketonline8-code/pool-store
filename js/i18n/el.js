@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Φωτογραφίες",
     "Previous photos": "Προηγούμενες φωτογραφίες",
     "Next photos": "Επόμενες φωτογραφίες",
+    "Customer reviews": "Κριτικές πελατών",
+    "Rating: {n} out of 5": "Βαθμολογία: {n} από 5",
+    "We only publish reviews from customers who ordered from us.": "Δημοσιεύουμε μόνο κριτικές πελατών που έχουν παραγγείλει από εμάς.",
   },
   fill: {
     store: 'το κατάστημά μας',

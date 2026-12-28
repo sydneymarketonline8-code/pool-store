@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galerij",
     "Previous photos": "Vorige foto's",
     "Next photos": "Volgende foto's",
+    "Customer reviews": "Klantbeoordelingen",
+    "Rating: {n} out of 5": "Beoordeling: {n} van 5",
+    "We only publish reviews from customers who ordered from us.": "We publiceren alleen beoordelingen van klanten die bij ons hebben besteld.",
   },
   fill: {
     store: 'onze winkel',

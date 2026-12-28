@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galleria",
     "Previous photos": "Edelliset kuvat",
     "Next photos": "Seuraavat kuvat",
+    "Customer reviews": "Asiakasarvostelut",
+    "Rating: {n} out of 5": "Arvio: {n}/5",
+    "We only publish reviews from customers who ordered from us.": "Julkaisemme vain arvosteluja asiakkailta, jotka ovat tilanneet meiltä.",
   },
   fill: {
     store: 'kauppamme',

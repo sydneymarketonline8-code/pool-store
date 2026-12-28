@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Gallerija",
     "Previous photos": "Ritratti preċedenti",
     "Next photos": "Ritratti li jmiss",
+    "Customer reviews": "Reviżjonijiet tal-klijenti",
+    "Rating: {n} out of 5": "Klassifikazzjoni: {n} minn 5",
+    "We only publish reviews from customers who ordered from us.": "Nippubblikaw biss reviżjonijiet minn klijenti li ordnaw mingħandna.",
   },
   fill: {
     store: 'il-ħanut tagħna',

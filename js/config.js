@@ -26,6 +26,12 @@ window.STORE = {
     // video: muted, looping clip above the three set-up steps (.webm or .mp4). Empty = no video.
     video: 'media/installed-in-30-minutes.webm',
     // gallery: photos for the scrolling strip below the set-up steps (portrait photos look best). Empty list = no strip.
+    // reviews: real reviews from your customers only (EU law bans invented or bought reviews).
+    // The section stays hidden while this list is empty. Text is shown exactly as written; give the
+    // review's language as lang so browsers and screen readers read it correctly. country and date are optional.
+    // Example: { name: 'Anna K.', country: 'Germany', rating: 5, date: '2026-07', lang: 'de', text: 'Schnell aufgebaut …' },
+    reviews: [
+    ],
     gallery: [
       'media/gallery/gallery-01.jpg',
       'media/gallery/gallery-02.jpg',

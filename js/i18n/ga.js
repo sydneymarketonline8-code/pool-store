@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Gailearaí",
     "Previous photos": "Grianghraif roimhe seo",
     "Next photos": "Na chéad ghrianghraif eile",
+    "Customer reviews": "Léirmheasanna custaiméirí",
+    "Rating: {n} out of 5": "Rátáil: {n} as 5",
+    "We only publish reviews from customers who ordered from us.": "Ní fhoilsímid ach léirmheasanna ó chustaiméirí a d'ordaigh uainn.",
   },
   fill: {
     store: 'ár siopa',

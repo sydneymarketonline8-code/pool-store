@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galerija",
     "Previous photos": "Ankstesnės nuotraukos",
     "Next photos": "Kitos nuotraukos",
+    "Customer reviews": "Klientų atsiliepimai",
+    "Rating: {n} out of 5": "Įvertinimas: {n} iš 5",
+    "We only publish reviews from customers who ordered from us.": "Skelbiame tik klientų, kurie pas mus užsisakė, atsiliepimus.",
   },
   fill: {
     store: 'mūsų parduotuvė',

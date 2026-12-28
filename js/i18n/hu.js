@@ -272,6 +272,9 @@ window.I18N = {
     "Gallery": "Galéria",
     "Previous photos": "Előző képek",
     "Next photos": "Következő képek",
+    "Customer reviews": "Vásárlói vélemények",
+    "Rating: {n} out of 5": "Értékelés: {n}/5",
+    "We only publish reviews from customers who ordered from us.": "Csak olyan vásárlók véleményét tesszük közzé, akik nálunk rendeltek.",
   },
   fill: {
     store: 'boltunk',
