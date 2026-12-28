@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Odesílání…",
     "We couldn't send your review. Please try again.": "Recenzi se nepodařilo odeslat. Zkuste to prosím znovu.",
     "Thank you! Your review will appear on the site after we have checked it.": "Děkujeme! Vaše recenze se na webu zobrazí, jakmile ji zkontrolujeme.",
+    // Chat buttons
+    "Chat on WhatsApp": "Napište nám na WhatsApp",
+    "Live chat": "Živý chat",
+    "Hello! I have a question about your products.": "Dobrý den, mám dotaz k vašim produktům.",
   },
   fill: {
     store: 'náš obchod',

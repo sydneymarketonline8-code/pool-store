@@ -65,6 +65,15 @@ window.STORE = {
     registration: '',  // company registration number (e.g. KvK, Handelsregister), if any
   },
 
+  // Chat buttons in the bottom-right corner of every shop page. Leave a value empty ('') to hide that button.
+  // whatsapp: your WhatsApp Business number in international format, digits only, e.g. '31612345678'.
+  // crispWebsiteId: from crisp.chat → Settings → Workspace settings → Setup & integrations (looks like
+  //   'a1b2c3d4-…'). Crisp only loads when a visitor clicks the chat button (or has used it before).
+  chat: {
+    whatsapp: '',
+    crispWebsiteId: '',
+  },
+
   // Delivery. freeEU: delivery is free to all 27 EU countries (shown across the shop, at checkout
   // and to search engines). Set it to false if you start charging shipping through Stripe rates.
   shipping: {

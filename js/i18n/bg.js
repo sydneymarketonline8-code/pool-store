@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Изпращане…",
     "We couldn't send your review. Please try again.": "Не успяхме да изпратим отзива ви. Моля, опитайте отново.",
     "Thank you! Your review will appear on the site after we have checked it.": "Благодарим ви! Отзивът ви ще се появи на сайта, след като го проверим.",
+    // Chat buttons
+    "Chat on WhatsApp": "Пишете ни в WhatsApp",
+    "Live chat": "Чат на живо",
+    "Hello! I have a question about your products.": "Здравейте! Имам въпрос за вашите продукти.",
   },
   fill: {
     store: 'нашият магазин',

@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "A enviar…",
     "We couldn't send your review. Please try again.": "Não foi possível enviar a sua avaliação. Tente novamente.",
     "Thank you! Your review will appear on the site after we have checked it.": "Obrigado! A sua avaliação aparecerá no site depois de a verificarmos.",
+    // Chat buttons
+    "Chat on WhatsApp": "Fale connosco no WhatsApp",
+    "Live chat": "Chat ao vivo",
+    "Hello! I have a question about your products.": "Olá! Tenho uma pergunta sobre os vossos produtos.",
   },
   fill: {
     store: 'a nossa loja',

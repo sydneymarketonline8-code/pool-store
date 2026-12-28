@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Küldés…",
     "We couldn't send your review. Please try again.": "Nem sikerült elküldeni a véleményt. Kérjük, próbálja újra.",
     "Thank you! Your review will appear on the site after we have checked it.": "Köszönjük! A véleménye az ellenőrzésünk után jelenik meg az oldalon.",
+    // Chat buttons
+    "Chat on WhatsApp": "Írjon nekünk WhatsAppon",
+    "Live chat": "Élő chat",
+    "Hello! I have a question about your products.": "Üdvözlöm! Kérdésem van a termékeikkel kapcsolatban.",
   },
   fill: {
     store: 'boltunk',

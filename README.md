@@ -157,6 +157,14 @@ The shop is available in English and the other 23 official EU languages.
 - The home page shows the 12 newest approved reviews. The text is shown as written, not translated; the customer's email is never shown.
 - Reviews are saved in `data/reviews.json` in the storage folder (on Railway, the volume). Update your privacy policy to say that review emails are used only to check the order.
 
+## Chat buttons (WhatsApp and Crisp)
+
+Round buttons in the bottom-right corner of every shop page. Set them in `js/config.js` under `chat`; an empty value hides that button.
+
+- `whatsapp`: your WhatsApp Business number, international format, digits only (e.g. `31612345678`). The button opens WhatsApp with a short greeting in the visitor's language.
+- `crispWebsiteId`: from crisp.chat → Settings → Workspace settings → Setup & integrations. Crisp's script loads only after a visitor clicks the chat button (or on later visits once they have used it), so it doesn't slow the shop down. Once loaded, Crisp shows its own bubble in the same corner.
+- Before switching them on, add Crisp and WhatsApp to the privacy policy (`js/pages.js`): chats are handled by those services.
+
 ## Store name and pages
 
 - `js/config.js`: store name, tagline and business details

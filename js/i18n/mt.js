@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Qed tintbagħat…",
     "We couldn't send your review. Please try again.": "Ma stajniex nibagħtu r-reviżjoni tiegħek. Erġa’ pprova.",
     "Thank you! Your review will appear on the site after we have checked it.": "Grazzi! Ir-reviżjoni tiegħek se tidher fuq is-sit wara li niċċekkjawha.",
+    // Chat buttons
+    "Chat on WhatsApp": "Ikteb lilna fuq WhatsApp",
+    "Live chat": "Chat dirett",
+    "Hello! I have a question about your products.": "Bonġu! Għandi mistoqsija dwar il-prodotti tagħkom.",
   },
   fill: {
     store: 'il-ħanut tagħna',

@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Á sheoladh…",
     "We couldn't send your review. Please try again.": "Níorbh fhéidir do léirmheas a sheoladh. Bain triail eile as.",
     "Thank you! Your review will appear on the site after we have checked it.": "Go raibh maith agat! Beidh do léirmheas ar an suíomh nuair a bheidh sé seiceáilte againn.",
+    // Chat buttons
+    "Chat on WhatsApp": "Seol teachtaireacht chugainn ar WhatsApp",
+    "Live chat": "Comhrá beo",
+    "Hello! I have a question about your products.": "Dia duit! Tá ceist agam faoi bhur dtáirgí.",
   },
   fill: {
     store: 'ár siopa',

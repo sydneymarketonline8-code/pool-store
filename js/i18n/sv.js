@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Skickar…",
     "We couldn't send your review. Please try again.": "Vi kunde inte skicka din recension. Försök igen.",
     "Thank you! Your review will appear on the site after we have checked it.": "Tack! Din recension visas på webbplatsen när vi har kontrollerat den.",
+    // Chat buttons
+    "Chat on WhatsApp": "Skriv till oss på WhatsApp",
+    "Live chat": "Livechatt",
+    "Hello! I have a question about your products.": "Hej! Jag har en fråga om era produkter.",
   },
   fill: {
     store: 'vår butik',

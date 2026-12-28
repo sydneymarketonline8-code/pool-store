@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Pošiljanje …",
     "We couldn't send your review. Please try again.": "Mnenja ni bilo mogoče poslati. Poskusite znova.",
     "Thank you! Your review will appear on the site after we have checked it.": "Hvala! Vaše mnenje bo na strani prikazano, ko ga preverimo.",
+    // Chat buttons
+    "Chat on WhatsApp": "Pišite nam na WhatsApp",
+    "Live chat": "Klepet v živo",
+    "Hello! I have a question about your products.": "Pozdravljeni! Imam vprašanje o vaših izdelkih.",
   },
   fill: {
     store: 'naša trgovina',

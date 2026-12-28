@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Sūta…",
     "We couldn't send your review. Please try again.": "Atsauksmi neizdevās nosūtīt. Lūdzu, mēģiniet vēlreiz.",
     "Thank you! Your review will appear on the site after we have checked it.": "Paldies! Jūsu atsauksme parādīsies vietnē pēc mūsu pārbaudes.",
+    // Chat buttons
+    "Chat on WhatsApp": "Rakstiet mums WhatsApp",
+    "Live chat": "Tiešsaistes tērzēšana",
+    "Hello! I have a question about your products.": "Sveiki! Man ir jautājums par jūsu produktiem.",
   },
   fill: {
     store: 'mūsu veikals',

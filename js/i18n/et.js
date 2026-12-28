@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Saatmine…",
     "We couldn't send your review. Please try again.": "Arvustuse saatmine ebaõnnestus. Proovige uuesti.",
     "Thank you! Your review will appear on the site after we have checked it.": "Aitäh! Teie arvustus ilmub veebilehele pärast meie kontrolli.",
+    // Chat buttons
+    "Chat on WhatsApp": "Kirjuta meile WhatsAppis",
+    "Live chat": "Reaalajas vestlus",
+    "Hello! I have a question about your products.": "Tere! Mul on küsimus teie toodete kohta.",
   },
   fill: {
     store: 'meie pood',

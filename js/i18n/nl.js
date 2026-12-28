@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Bezig met versturen…",
     "We couldn't send your review. Please try again.": "We konden je review niet versturen. Probeer het opnieuw.",
     "Thank you! Your review will appear on the site after we have checked it.": "Bedankt! Je review verschijnt op de site nadat we hem hebben gecontroleerd.",
+    // Chat buttons
+    "Chat on WhatsApp": "Stuur ons een WhatsApp",
+    "Live chat": "Livechat",
+    "Hello! I have a question about your products.": "Hallo! Ik heb een vraag over jullie producten.",
   },
   fill: {
     store: 'onze winkel',

@@ -300,6 +300,20 @@ th { background: var(--soft); font-size: .9rem; }
 .drawer-foot { margin-top: auto; padding-top: 1rem; }
 .drawer-foot .btn { width: 100%; margin-top: .5rem; }
 
+/* Chat buttons (WhatsApp and Crisp live chat), bottom right */
+.chat-fab { position: fixed; right: 20px; bottom: 20px; z-index: 35; display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.fab { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; border: 0; cursor: pointer; color: #fff; box-shadow: 0 4px 14px rgba(18, 35, 46, .3); text-decoration: none; transition: transform .15s; }
+.fab:hover { transform: scale(1.06); }
+.fab:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.fab svg { width: 30px; height: 30px; }
+.fab-wa { background: #25d366; color: #fff; }
+.fab-chat { background: var(--brand); }
+.fab-chat.loading { opacity: .7; cursor: progress; }
+/* Once Crisp has loaded it shows its own chat bubble in the same corner: hide ours, keep WhatsApp above it. */
+.chat-fab.crisp-on .fab-chat { display: none; }
+.chat-fab.crisp-on { bottom: 90px; }
+@media (max-width: 760px) { .chat-fab { right: 14px; bottom: 14px; } .fab { width: 52px; height: 52px; } .chat-fab.crisp-on { bottom: 84px; } }
+@media (prefers-reduced-motion: reduce) { .fab { transition: none; } .fab:hover { transform: none; } }
 .toast { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%) translateY(150%); background: var(--ink); color: #fff; padding: .7rem 1.2rem; border-radius: 8px; z-index: 60; transition: transform .25s; max-width: calc(100% - 32px); }
 .toast.show { transform: translateX(-50%); }
 

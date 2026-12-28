@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Sender…",
     "We couldn't send your review. Please try again.": "Vi kunne ikke sende din anmeldelse. Prøv igen.",
     "Thank you! Your review will appear on the site after we have checked it.": "Tak! Din anmeldelse vises på siden, når vi har tjekket den.",
+    // Chat buttons
+    "Chat on WhatsApp": "Skriv til os på WhatsApp",
+    "Live chat": "Livechat",
+    "Hello! I have a question about your products.": "Hej! Jeg har et spørgsmål om jeres produkter.",
   },
   fill: {
     store: 'vores butik',

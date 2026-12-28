@@ -1052,5 +1052,33 @@
     document.querySelectorAll('[data-lang-code]').forEach(el => { el.textContent = LANG.toUpperCase(); });
   }
   document.getElementById('footer-cats').innerHTML = categories.map(c => `<li><a href="/product-category/${c.slug}">${esc(cName(c.name))}</a></li>`).join('');
+  // Chat buttons: a WhatsApp link and a Crisp live chat button (set in STORE.chat).
+  // Crisp's script is only loaded after a visitor clicks the chat button, or on later visits once they have used it.
+  (function chatButtons() {
+    const C = STORE.chat || {};
+    const wa = String(C.whatsapp || '').replace(/\D/g, '');
+    const crisp = String(C.crispWebsiteId || '').trim();
+    if (!wa && !crisp) return;
+    const box = document.createElement('div');
+    box.className = 'chat-fab';
+    if (wa) box.insertAdjacentHTML('beforeend', `<a class="fab fab-wa" href="https://wa.me/${wa}?text=${encodeURIComponent(t('Hello! I have a question about your products.'))}" target="_blank" rel="noopener" aria-label="${esc(t('Chat on WhatsApp'))}" title="${esc(t('Chat on WhatsApp'))}"><svg viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3C9 3 3.3 8.6 3.3 15.6c0 2.4.7 4.7 1.9 6.7L3 29l6.9-2.2a12.8 12.8 0 0 0 6.1 1.5c7 0 12.7-5.7 12.7-12.7S23 3 16 3Zm0 23.1c-2 0-3.9-.5-5.5-1.5l-.4-.2-4.1 1.3 1.3-4-.3-.4a10.4 10.4 0 0 1-1.6-5.6C5.4 9.9 10.2 5.2 16 5.2s10.5 4.7 10.5 10.5S21.8 26.1 16 26.1Zm5.8-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.6-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.2.2 2.1 3.2 5 4.5.7.3 1.3.5 1.7.6.7.2 1.4.2 1.9.1.6-.1 1.9-.8 2.1-1.5.3-.7.3-1.3.2-1.5l-.6-.3Z"/></svg></a>`);
+    if (crisp) box.insertAdjacentHTML('beforeend', `<button type="button" class="fab fab-chat" aria-label="${esc(t('Live chat'))}" title="${esc(t('Live chat'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Zm3 6.5a1.5 1.5 0 1 0 0 .01Zm5 0a1.5 1.5 0 1 0 0 .01Zm5 0a1.5 1.5 0 1 0 0 .01Z"/></svg></button>`);
+    document.body.appendChild(box);
+    const loadCrisp = open => {
+      if (window.CRISP_WEBSITE_ID) { if (open) window.$crisp.push(['do', 'chat:open']); return; }
+      window.$crisp = [];
+      window.CRISP_WEBSITE_ID = crisp;
+      window.CRISP_RUNTIME_CONFIG = { locale: LANG };
+      window.$crisp.push(['on', 'session:loaded', () => box.classList.add('crisp-on')]);
+      if (open) window.$crisp.push(['do', 'chat:open']);
+      const s = document.createElement('script');
+      s.src = 'https://client.crisp.chat/l.js'; s.async = true;
+      document.head.appendChild(s);
+      try { localStorage.setItem('crisp-used', '1'); } catch {}
+    };
+    const btn = box.querySelector('.fab-chat');
+    if (btn) btn.addEventListener('click', () => { btn.classList.add('loading'); loadCrisp(true); });
+    try { if (crisp && localStorage.getItem('crisp-used')) loadCrisp(false); } catch {}
+  })();
   updateBadges(); renderDrawer(); render();
 })();

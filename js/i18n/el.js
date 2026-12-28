@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Αποστολή…",
     "We couldn't send your review. Please try again.": "Δεν ήταν δυνατή η αποστολή της κριτικής σας. Δοκιμάστε ξανά.",
     "Thank you! Your review will appear on the site after we have checked it.": "Ευχαριστούμε! Η κριτική σας θα εμφανιστεί στον ιστότοπο αφού την ελέγξουμε.",
+    // Chat buttons
+    "Chat on WhatsApp": "Στείλτε μας στο WhatsApp",
+    "Live chat": "Ζωντανή συνομιλία",
+    "Hello! I have a question about your products.": "Γεια σας! Έχω μια ερώτηση για τα προϊόντα σας.",
   },
   fill: {
     store: 'το κατάστημά μας',

@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Lähetetään…",
     "We couldn't send your review. Please try again.": "Arvostelun lähettäminen epäonnistui. Yritä uudelleen.",
     "Thank you! Your review will appear on the site after we have checked it.": "Kiitos! Arvostelusi näkyy sivustolla, kun olemme tarkistaneet sen.",
+    // Chat buttons
+    "Chat on WhatsApp": "Lähetä viesti WhatsAppissa",
+    "Live chat": "Livechat",
+    "Hello! I have a question about your products.": "Hei! Minulla on kysymys tuotteistanne.",
   },
   fill: {
     store: 'kauppamme',

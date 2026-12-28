@@ -295,6 +295,10 @@ window.I18N = {
     "Sending…": "Se trimite…",
     "We couldn't send your review. Please try again.": "Nu am putut trimite recenzia. Încearcă din nou.",
     "Thank you! Your review will appear on the site after we have checked it.": "Mulțumim! Recenzia ta va apărea pe site după ce o verificăm.",
+    // Chat buttons
+    "Chat on WhatsApp": "Scrieți-ne pe WhatsApp",
+    "Live chat": "Chat live",
+    "Hello! I have a question about your products.": "Bună ziua! Am o întrebare despre produsele dumneavoastră.",
   },
   fill: {
     store: 'magazinul nostru',
