@@ -264,3 +264,11 @@ th { background: var(--soft); font-size: .9rem; }
 @media (prefers-reduced-motion: reduce) {
   .drawer, .toast { transition: none; }
 }
+/* Product descriptions (from the catalogue CSV) */
+.short-desc { color: var(--muted); margin: .5rem 0 1rem; }
+.desc p { margin: 0 0 .8rem; }
+.desc ul, .desc ol { margin: 0 0 .8rem; padding-left: 1.2rem; }
+.desc h3, .desc h4 { margin: 1rem 0 .5rem; font-size: 1rem; }
+.desc table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: .92rem; display: block; overflow-x: auto; }
+.desc th, .desc td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+.desc th { background: var(--soft); }

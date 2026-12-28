@@ -16,7 +16,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "BERGÈRE inflatable armchair in Drop Stitch technology: solid, light and ultra-comfortable. Perfect for the beach, cottage, garden or by the pool.",
+   "description": "<p>The <strong>BERGÈRE iPoolGoo</strong> inflatable armchair offers incomparable comfort wherever you are. Designed with <strong>Drop Stitch</strong> technology, it combines strength, stability and lightness for long-lasting everyday use. Easy to inflate and simple to carry, it accompanies you in all your moments of relaxation.</p><table><tbody><tr><th>Features</th><th>Details</th></tr><tr><td>Length</td><td>0.9 m</td></tr><tr><td>Width</td><td>0.70 m</td></tr><tr><td>Height</td><td>1 m</td></tr><tr><td>Technology</td><td>Drop Stitch – High Strength</td></tr><tr><td>Mobility</td><td>Easy to inflate and transport</td></tr><tr><td>Usage</td><td>Beach, cottage, garden, poolside, terrace</td></tr></tbody></table><p>Whether at the beach, at the cottage or by the pool, this armchair instantly creates a chic and modern relaxation space. A must-have for your moments of relaxation, wherever you are.</p>"
   },
   {
    "id": 2,
@@ -33,7 +35,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "Premium inflatable chair CLAMSHELL , light, elegant and ultra-comfortable. Perfect for the beach, terrace, garden, or by the pool.",
+   "description": "<p>Experience a new level of comfort with the <strong>CLAMSHELL iPoolGoo</strong> inflatable chair. Sleek, practical and incredibly light, it accompanies you everywhere to instantly create a relaxing space, whether at the beach, in the countryside, on a picnic or simply on your terrace.</p><table><tbody><tr><th>Features</th><th>Details</th></tr><tr><td>Length</td><td>1.5 m</td></tr><tr><td>Width</td><td>0.60 m</td></tr><tr><td>Height</td><td>0.9 m</td></tr><tr><td>Technology</td><td>Drop Stitch construction – high strength</td></tr><tr><td>Weight / Mobility</td><td>Ultra-light and easy to carry</td></tr><tr><td>Usage</td><td>Beach, swimming pool, garden, terrace, campsite</td></tr></tbody></table><p>At the beach: it limits contact with the sand and offers perfect support to enjoy the sun.<br> In the countryside: ideal for relaxing in the shade or by the pool.<br> Whether you’re picnicking or camping, its compact size allows you to take it anywhere for immediate comfort.</p><p>A must to fully enjoy your moments of relaxation, wherever you are.</p>"
   },
   {
    "id": 3,
@@ -49,7 +53,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "Cordless , powerful and autonomous robotic pool cleaner. Vacuums sand, leaves, hair and debris for a pool floor that is always clean, effortless.",
+   "description": "<p>The <strong>GIGI Robotic iPoolGoo Pool Cleaner</strong> is the perfect solution to keep your pool clean effortlessly. Completely <strong>cordless</strong>, it works autonomously and effectively vacuums up all types of debris present at the bottom of the pool.</p><p>Thanks to its <strong>high suction power</strong>, GIGI removes sand, leaves, hair, plastics and small branches in a single pass. Its compact design and <strong>sturdy wheels</strong> allow it to move easily on the pool floor, ensuring even cleaning.</p><p>Easy to use, simply place it in the water and it will start its cleaning cycle automatically. Its <strong>built-in filtration system</strong> captures impurities and cleans up quickly after use.</p>"
   },
   {
    "id": 4,
@@ -66,7 +72,9 @@ window.CATALOGUE = {
    "isRange": true,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "iPoolGo inflatable round pool, resistant, elegant and designed with Drop-Stitch technology. It blends harmoniously into any environment thanks to its premium Emerald Gray finish.",
+   "description": "<p>Combine style and practicality with this <strong>iPoolGoo</strong> round pool, designed for those looking for both quality and aesthetics, in the city or in the countryside. Its round silhouette blends naturally into any environment, bringing an elegant touch to your outdoor space.</p><p>Made with high-end materials, resistant to UV and temperature variations, this pool guarantees durability and minimal maintenance. Its walls, designed with <strong>Drop-Stitch</strong> technology, combine strength and elasticity for a secure and comfortable experience.</p><table><tbody><tr><th>Diameter</th><th>Height</th><th>Weight</th><th>Recommended capacity</th></tr><tr><td>2 m</td><td>0.5 m</td><td>15 kg</td><td>1–2 people</td></tr><tr><td>3 m</td><td>1.2 / 1.5 m</td><td>45 kg</td><td>2–3 people</td></tr><tr><td>3.7 m</td><td>1.2 m</td><td>58 kg</td><td>3–4 people</td></tr><tr><td>4 m</td><td>1.5 m</td><td>78 kg</td><td>4–5 people</td></tr><tr><td>4.6 m</td><td>1.2 m</td><td>78 kg</td><td>5–6 people</td></tr><tr><td>5 m</td><td>1.2 / 1.5 m</td><td>88 / 110 kg</td><td>6–7 people</td></tr><tr><td>5.5 m</td><td>1.2 m</td><td>102 kg</td><td>7–8 people</td></tr><tr><td>6 m</td><td>1.2 / 1.6 / 1.3 m</td><td>115 / 135 / 135 kg</td><td>8–10 people</td></tr><tr><td>7.3 m</td><td>1.3 m</td><td>160 kg</td><td>10–12 people</td></tr><tr><td>10 m</td><td>1.2 m</td><td>250 kg</td><td>12–15 people (professional use)</td></tr></tbody></table><p>Installing your iPoolGo pool is quick and easy: no special tools are needed, and the complete kit with detailed instructions allows you to set it up in the blink of an eye.</p>"
   },
   {
    "id": 5,
@@ -82,7 +90,9 @@ window.CATALOGUE = {
    "isRange": true,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "Ultra-resistant inflatable ladder in Drop Stitch technology, ideal for easy access to your pool. Available in two heights: 1.2 m or 1.6 m.",
+   "description": "<p>The iPoolGoo inflatable ladder offers an innovative and safe solution to access your pool. Designed with <strong>Drop Stitch technology</strong>, it combines rigidity, stability and lightness while remaining very easy to inflate and handle.</p><p>Available in two sizes, it adapts perfectly to all types of pools, small or large.</p><table><tbody><tr><th>Features</th><th>Model 1.2 m</th><th>Model 1.6 m</th></tr><tr><td>Height</td><td>1.2 m</td><td>1.6 m</td></tr><tr><td>Technology</td><td>Drop Stitch – ultra-rigid, does not warp</td></tr><tr><td>Usage</td><td>Secure access to the pool, children &amp; adults</td></tr><tr><td>Benefits</td><td>• Strong and stable<br> • Easy to inflate and install<br> • Lightweight and convenient to carry<br> • Ideal for inflatable pools and flexible structures</td></tr></tbody></table><p>Whether you choose the 1.2 m or 1.6 m version, this ladder offers optimal safety and pleasant use for the whole family.</p>"
   },
   {
    "id": 6,
@@ -99,7 +109,9 @@ window.CATALOGUE = {
    "isRange": true,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "BUCKLER inflatable cover for round pools, ideal for protecting water from impurities. Adjustable bindings, sleek Emerald Gray design. Diameters: 2 m, 3 m, 3.7 m, 4 m, 4×3 m.",
+   "description": "<p>This inflatable iPoolGoo round pool cover effectively protects the water from dirt, leaves, and all types of debris when the pool is not in use. Equipped with adjustable fasteners, the <strong>BUCKLER</strong> cover guarantees a stable and neat hold all around the entire perimeter of the pool.</p><p>Available in several sizes, it can be easily adapted to each pool model (see table below). True to the aesthetic of the Emerald Gray collection, it stands out for its contemporary and refined look, capable of harmonizing with any outdoor environment.</p><table><tbody><tr><th>Diameter</th><th>Thickness</th><th>Weight</th><th>Protective capacity</th></tr><tr><td>2 m</td><td>0.15 m</td><td>8 kg</td><td>Small pools</td></tr><tr><td>3 m</td><td>0.15 m</td><td>8 kg</td><td>Medium Pools</td></tr><tr><td>4 m</td><td>0.15 m</td><td>8 kg</td><td>Large pools</td></tr></tbody></table><p>With its rugged design and ease of installation, the BUCKLER cover provides durable and stylish protection for your pool, all season long.</p>"
   },
   {
    "id": 7,
@@ -116,7 +128,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "The Ipoolgo Round Inflatable Pool with Built-in Bench is both durable, stylish and designed with Drop-Stitch technology. Its high-quality Emerald Gray finish blends harmoniously into any environment.",
+   "description": "<p><strong>Inflatable iPoolGoo pool with integrated seat: optimal comfort</strong></p><p>This inflatable pool with integrated seat is equipped with an inflatable indoor seat, ideal for relaxing in complete serenity.</p><p>Enjoy a unique moment of relaxation in a comfortable and practical pool, designed for the whole family.</p><table><tbody><tr><th>Diameter</th><th>Hauteur</th><th>Poids</th><th>Recommended capacity</th></tr><tr><td>180 cm</td><td>0.80 cm</td><td>35 kg</td><td>2–3 persones</td></tr><tr><td>200 cm</td><td>0.80 cm</td><td>45 kg</td><td>3–4 persones</td></tr><tr><td>230 cm</td><td>0.80 cm</td><td>58 kg</td><td>4–5 persones</td></tr><tr><td>300 cm</td><td>0.80 cm</td><td>78 kg</td><td>5–6 persones</td></tr><tr><td>300 cm</td><td>1 m</td><td>78 kg</td><td>5–6 persones</td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr></tbody></table><p>Installing your Ipoolgo pool is quick and easy: no special tools are needed, and the complete kit, with detailed instructions, allows you to set it up in no time.</p>"
   },
   {
    "id": 8,
@@ -133,7 +147,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "High quality inflatable table made of Drop Stitch technology, providing a durable, stable surface that is ideal for the beach, garden, camping or patio.",
+   "description": "<p>The iPoolGoo inflatable table is designed to provide a practical, comfortable and versatile space for your outdoor activities. Thanks to the <strong>Drop Stitch</strong> technology, it has an extremely durable structure that retains its shape, while remaining lightweight and easy to carry once deflated.</p><table><tbody><tr><th>Features</th><th>Details</th></tr><tr><td>Length</td><td>1.3 m</td></tr><tr><td>Width</td><td>0.80 m</td></tr><tr><td>Height</td><td>0.5 m</td></tr><tr><td>Technology</td><td>High Strength Drop Stitch</td></tr><tr><td>Usage</td><td>Beach, garden, terrace, camping, picnic</td></tr></tbody></table><p>Easy to inflate and deflate, it folds in seconds and is easy to transport. Perfect for creating a friendly space wherever you are: garden, beach, campsite or terrace.</p>"
   },
   {
    "id": 9,
@@ -149,7 +165,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "iPoolGo electric inflation pump, powerful and autonomous, equipped with an 11.1V – 6000 mAh battery and DC12–14.4V compatible. Ideal for inflating swimming pools, cold baths and accessories",
+   "description": "<p>The iPoolGoo Electric Inflator Pump is designed to deliver fast and convenient performance. Thanks to its 6000 mAh rechargeable battery, it allows you to inflate swimming pools, cold baths, paddle boards, mattresses and accessories without being plugged into the mains.</p><table><tbody><tr><th>Features</th><th>Details</th></tr><tr><td>Type</td><td>Electric inflation pump</td></tr><tr><td>Power supply compatibility</td><td>DC12–14.4V</td></tr><tr><td>Battery</td><td>11.1V – 6000 mAh</td></tr><tr><td>Usage</td><td>Swimming pools, cold baths, SUP, kayaks, mattresses, buoys</td></tr></tbody></table><p>Compact and easy to use, this pump offers fast, precise and fully autonomous inflation, ideal for iPoolGo pools and all your outdoor equipment.</p>"
   },
   {
    "id": 10,
@@ -165,7 +183,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "Optimize the quality of your pool water with our Ipoolgo 8705 L/h sand filtration system. Efficient, quiet and durable, it guarantees clean water all summer long.",
+   "description": "<p>Our Ipoolgo sand filtration systems offer optimal performance to keep your water clean and clear.</p><table><tbody><tr><th>Features</th><th>8706 L/h</th><th></th></tr><tr><td>Flow rate</td><td>8,706 L/hr</td><td></td></tr><tr><td>Engine power</td><td>90W</td><td></td></tr><tr><td>Hose connection</td><td>32 mm</td><td></td></tr><tr><td>Sand capacity</td><td>8 kg</td><td></td></tr><tr><td>Dimensions (L × W × H)</td><td>32 × 32 × 30 cm</td><td></td></tr></tbody></table><p>These sand filtration systems are ideal for maintaining clean, clear and healthy water. Their powerful motor ensures efficient circulation, while the robust tank provides a long service life. Simply choose the right flow rate for the size of your pool.</p>"
   },
   {
    "id": 11,
@@ -182,7 +202,9 @@ window.CATALOGUE = {
    "isRange": true,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "Ultra-resistant synthetic Drop Stitch rectangular cover, ideal for protecting your above-ground pool, limiting heat loss and preserving water quality all year round.",
+   "description": "<p>Discover our rectangular inflatable pool cover, designed to effectively protect your pool all year round. Made with resistant and durable materials, it limits dirt, reduces water evaporation and improves heat retention. Suitable for above-ground pools and drop stitch pools, this inflatable cover provides excellent stability and protection from the elements. Easy to install and maintain, it is ideal for extending the life of your pool while improving your comfort of use. Available in several sizes to fit perfectly into your rectangular pool.</p>"
   },
   {
    "id": 12,
@@ -199,7 +221,9 @@ window.CATALOGUE = {
    "isRange": true,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "iPoolGo inflatable rectangular pool with a modern and resistant design. It transforms your garden into a real oasis. Ultra-strong Drop-Stitch walls, quick installation and exceptional comfort.",
+   "description": "<p>Transform your garden into a true sanctuary of relaxation with the <strong>iPoolGoo</strong> Inflatable Rectangular Pool. Its elegant and modern design enhances any space, whether large or intimate, and harmonizes perfectly with your landscape or architectural style. Available in several sizes, it adapts to your desires and your environment to create the ideal space.</p><p>Designed with high-end, impact-resistant and durable materials, this pool combines performance and longevity. <strong>The Drop-Stitch</strong> technology walls offer exceptional strength while maintaining flexibility that ensures comfort and safety. Installation is quick and easy thanks to the complete kit provided, so you can enjoy your oasis in record time.</p><table><tbody><tr><th>Model</th><th>Length</th><th>Width</th><th>Height</th><th>Recommended capacity</th></tr><tr><td>Compact 2×2</td><td>2 m</td><td>2 m</td><td>0.8 m</td><td>2 to 4 people</td></tr><tr><td>Family 3×2</td><td>3 m</td><td>2 m</td><td>1 m</td><td>2 to 6 people</td></tr><tr><td>Lane 4×3</td><td>4 m</td><td>2 m</td><td>1.2 m</td><td>2 to 7 people</td></tr><tr><td>Square 4×4</td><td>4 m</td><td>4 m</td><td>1.2 m</td><td>2 to 9 people</td></tr><tr><td>Lounge 5×4</td><td>5 m</td><td>3 m</td><td>1.2 m</td><td>2 to 9 people</td></tr><tr><td>Swim 6×3</td><td>6 m</td><td>3 m</td><td>1.2 m</td><td>2 to 9 people</td></tr><tr><td>Family Plus 6×4</td><td>6 m</td><td>4 m</td><td>1.2 m</td><td>2 to 10 people</td></tr><tr><td>Resort 6×5</td><td>6 m</td><td>5 m</td><td>1.2 m</td><td>2 to 12 people</td></tr></tbody></table><p>Create a real holiday resort in your home: add sun loungers, umbrellas and fine accessories, and let every moment by the water become a moment of pure pleasure and serenity.</p>"
   },
   {
    "id": 13,
@@ -217,7 +241,9 @@ window.CATALOGUE = {
    "isRange": true,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "Transform your garden into a real relaxation area with our rectangular inflatable pool with integrated benches, designed in ultra-rigid Drop Stitch technology to offer high-end comfort, exceptional strength and quick installation in a few minutes.",
+   "description": "<p>Transform your garden into a real relaxation area with our rectangular inflatable iPoolGoo pool with integrated benches, designed in ultra-rigid Drop Stitch technology to offer high-end comfort, exceptional strength and quick installation in a few minutes.</p>"
   },
   {
    "id": 14,
@@ -234,7 +260,9 @@ window.CATALOGUE = {
    "isRange": true,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "Round ice bath ideal for muscle recovery and relaxation. Available in several diameters 1.8m, 2m, 2.3m, 2.4m",
+   "description": "<p>The iPoolGoo ice bath is ideal for muscle recovery, cryotherapy and relaxation sessions. Thanks to its robust and stable structure, it offers a total and safe immersion, suitable for both athletes and individuals.</p><p>Available in several sizes, it allows you to choose the volume of water and interior space that best suits your needs.</p><table><tbody><tr><th>Model</th><th>Diameter</th><th>Height</th><th>Recommended capacity</th></tr><tr><td>XL model</td><td>2.4 m</td><td>1 m</td><td>2 to 4 people</td></tr><tr><td>Model L</td><td>2 m</td><td>0.8 m</td><td>1 to 2 people</td></tr><tr><td>Model M</td><td>1.8 m</td><td>0.8 m</td><td>1 person</td></tr><tr><td>Model L+</td><td>2.3 m</td><td>0.8 m</td><td>2 to 3 people</td></tr></tbody></table><p>Made with durable materials, this ice bath offers excellent thermal insulation, high stability and optimal durability. Perfect for intensive sports use or a wellness area at home.</p>"
   },
   {
    "id": 15,
@@ -251,7 +279,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "SETTEE 2-seater inflatable sofa, comfortable, solid and ideal for the beach, garden, terrace or by the pool. Ultra-compact when folded",
+   "description": "<p>The <strong>SETTEE iPoolGoo</strong> inflatable sofa is your relaxation ally in all circumstances: beach, picnic, terrace, garden or poolside. Comfortable and durable thanks to its <strong>Drop Stitch</strong> construction, it inflates and deflates in a matter of moments.</p><p>When folded, it becomes ultra-compact and lightweight, perfectly suited to be carried anywhere thanks to its built-in handle.</p><table><tbody><tr><th>Features</th><th>Details</th></tr><tr><td>Length</td><td>1.5 m</td></tr><tr><td>Width</td><td>0.75 m</td></tr><tr><td>Height</td><td>1 m</td></tr><tr><td>Capacity</td><td>Comfortably accommodates 1 to 2 people</td></tr><tr><td>Technology</td><td>Drop Stitch – ultra-resistant</td></tr><tr><td>Mobility</td><td>Built-in handle – compact when folded</td></tr><tr><td>Usage</td><td>Beach, terrace, garden, camping, poolside</td></tr></tbody></table><p><strong>SETTEE Advantages:</strong><br> Versatile: Perfect for both outdoor and indoor use.<br> Comfortable and spacious: easily accommodates one to two people.<br> Ultra-resistant: designed in Drop Stitch, it does not deform.<br> Compact and practical: can be stored in a cupboard or trunk in the blink of an eye.</p>"
   },
   {
    "id": 16,
@@ -267,7 +297,9 @@ window.CATALOGUE = {
    "isRange": false,
    "currency": "EUR",
    "checked": "2026-12-24",
-   "images": []
+   "images": [],
+   "short": "Robust 1.6 m stainless steel ladder, ideal for easy access to your pool and ensuring safe ascent/descent. Built to last and resist corrosion.",
+   "description": "<p>This 1.6m stainless steel ladder is specially designed to provide comfortable and secure access to your pool. Its stainless steel structure guarantees excellent corrosion resistance, even in intensive use underwater.</p><table><tbody><tr><th>Features</th><th>Details</th></tr><tr><td>Type</td><td>Stainless Ladder for Swimming Pools</td></tr><tr><td>Height</td><td>1.6 m</td></tr><tr><td>Material</td><td>Durable stainless steel</td></tr><tr><td>Usage</td><td>Secure access and exit from the pool</td></tr></tbody></table><p>Stable, durable and suitable for the majority of above-ground pools, this ladder offers excellent safety thanks to its non-slip steps and reinforced structure.</p>"
   }
  ],
  "categories": [

@@ -23,11 +23,14 @@ export function loadSiteConfig(root) {
 const abs = (base, src) => /^https?:\/\//i.test(src) ? src : `${base}/${String(src).replace(/^\/+/, '')}`;
 const ld = obj => `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, '\\u003c')}</script>`;
 
+// Shortens text to about n characters at a word boundary, for meta descriptions.
+const clip = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…';
 function productLd(p, base, store) {
   const url = `${base}/product/${p.slug}`;
   return {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, url, sku: p.slug, category: p.group,
     ...(p.images.length ? { image: p.images.map(i => abs(base, i)) } : {}),
+    ...(p.short || p.description ? { description: (p.short || p.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 5000) } : {}),
     offers: p.isRange
       ? { '@type': 'AggregateOffer', priceCurrency: 'EUR', lowPrice: p.min.toFixed(2), highPrice: p.max.toFixed(2), url,
           seller: { '@type': 'Organization', name: store.business?.legalName || store.name } }
@@ -69,14 +72,15 @@ export function pageMeta(pathname, search, base, catalogue, site) {
       const primary = p.categories.find(c => c !== 'Accessories') || p.categories[0];
       const cat = categories.find(c => c.name === primary);
       title = `${p.name} – ${name}`;
-      description = `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, delivery to EU countries.`;
+      description = p.short ? clip(p.short, 158) : `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, delivery to EU countries.`;
       type = 'product'; image = p.images[0] ? abs(base, p.images[0]) : '';
       lds.push(productLd(p, base, store));
       lds.push(breadcrumbLd(base, [['Home', '/'], ['Shop', '/shop'], ...(cat ? [[cat.name, `/product-category/${cat.slug}`]] : []), [p.name]]));
       content = `<nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/shop">Shop</a>${cat ? ` / <a href="/product-category/${esc(cat.slug)}">${esc(cat.name)}</a>` : ''}</nav>
         <h1>${esc(p.name)}</h1><p>${p.isRange ? `${money(p.min)} – ${money(p.max)}` : money(p.min)}</p><p>${esc(p.group)}</p>
         <p>Categories: ${p.categories.map(c => { const s = categories.find(x => x.name === c); return s ? `<a href="/product-category/${esc(s.slug)}">${esc(c)}</a>` : esc(c); }).join(', ')}</p>
-        ${p.images.map(i => `<img src="${esc(abs(base, i))}" alt="${esc(p.name)}">`).join('')}`;
+        ${p.short ? `<p>${esc(p.short)}</p>` : ''}${p.images.map(i => `<img src="${esc(abs(base, i))}" alt="${esc(p.name)}">`).join('')}
+        ${p.description ? `<h2>Description</h2>${p.description}` : ''}`;
     }
   } else if (a === 'product-category' && b && parts.length === 2) {
     const c = categories.find(x => x.slug === b);

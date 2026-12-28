@@ -9,7 +9,7 @@
 
   const REQUIRED = ['product_name', 'broad_product_group', 'site_categories', 'minimum_price_eur', 'maximum_price_eur'];
   const STANDARD = ['product_name', 'broad_product_group', 'site_categories', 'displayed_price_eur', 'minimum_price_eur', 'maximum_price_eur',
-    'price_is_variant_range', 'currency', 'image', 'gallery', 'product_url', 'source_catalog_page', 'checked_date'];
+    'price_is_variant_range', 'currency', 'short_description', 'description', 'image', 'gallery', 'product_url', 'source_catalog_page', 'checked_date'];
   const PRICE_DERIVED = ['displayed_price_eur', 'price_is_variant_range'];
   const MAX_IMAGE = 15 * 1024 * 1024;
   const IMG_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
@@ -611,7 +611,9 @@
   $('dl-current').addEventListener('click', () => download('products.csv', toCSV(outCols(), state.current.rows)));
   $('dl-template').addEventListener('click', () => download('products-template.csv', toCSV(STANDARD, [{
     product_name: 'Example product (delete this row)', broad_product_group: 'Pool', site_categories: 'Accessories; Pools',
-    minimum_price_eur: '100.00', maximum_price_eur: '150.00', currency: 'EUR', image: '', gallery: '', product_url: 'https://supplier.example.com/products/example-product',
+    minimum_price_eur: '100.00', maximum_price_eur: '150.00', currency: 'EUR',
+    short_description: 'One or two sentences shown next to the price and in search results.',
+    description: 'The full description. Leave a blank line between paragraphs.\n\nSimple HTML also works: <p>, <ul>/<li>, <strong>, <table>.', image: '', gallery: '', product_url: 'https://supplier.example.com/products/example-product',
   }])));
   document.addEventListener('click', async e => {
     const f = e.target.closest('[data-filter]');

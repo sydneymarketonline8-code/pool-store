@@ -109,7 +109,7 @@
     if (a === 'product') {
       const p = bySlug[b];
       if (!p) return { title: `Page not found – ${name}`, robots: 'noindex' };
-      return { title: `${p.name} – ${name}`, description: `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, delivery to EU countries.` };
+      return { title: `${p.name} – ${name}`, description: p.short ? (p.short.length <= 158 ? p.short : p.short.slice(0, 157).replace(/\s+\S*$/, '') + '…') : `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, delivery to EU countries.` };
     }
     if (a === 'product-category') {
       const c = categories.find(x => x.slug === b);
@@ -253,6 +253,7 @@
         <div>
           <h1>${esc(p.name)}</h1>
           ${priceHTML(p)}
+          ${p.short ? `<p class="short-desc">${esc(p.short)}</p>` : ''}
           ${buy}
             <button class="toggle-btn wish" data-wish="${p.id}" aria-pressed="${inWish}" aria-label="Wishlist: ${esc(p.name)}">${wishIcon}</button>
             <button class="toggle-btn" data-cmp="${p.id}" aria-pressed="${inCmp}" aria-label="Compare: ${esc(p.name)}">${cmpIcon}</button>
@@ -264,7 +265,7 @@
           </ul>
           <div class="accordion">
             <h3><button aria-expanded="true" aria-controls="acc-desc" id="acc-desc-btn">Description</button></h3>
-            <div class="panel" id="acc-desc" role="region" aria-labelledby="acc-desc-btn"><p>${esc(p.name)} – ${esc(p.group.toLowerCase())}. For details about this product, please <a href="/contact">contact us</a>.</p></div>
+            <div class="panel desc" id="acc-desc" role="region" aria-labelledby="acc-desc-btn">${p.description /* cleaned to safe tags when the catalogue is built */ || `<p>${esc(p.name)} – ${esc(p.group.toLowerCase())}. For details about this product, please <a href="/contact">contact us</a>.</p>`}</div>
             <h3><button aria-expanded="false" aria-controls="acc-info" id="acc-info-btn">Additional information</button></h3>
             <div class="panel" id="acc-info" role="region" aria-labelledby="acc-info-btn" hidden>
               <p>Prices are in euros (${esc(p.currency)}). Delivery to EU countries; shipping is calculated at checkout.</p>
