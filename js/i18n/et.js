@@ -269,6 +269,9 @@ window.I18N = {
     "Why Drop Stitch?": "Miks Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Jah. Sul on 14 päeva, et ostust põhjust esitamata taganeda.",
     "View all": "Vaata kõiki",
+    "Gallery": "Galerii",
+    "Previous photos": "Eelmised fotod",
+    "Next photos": "Järgmised fotod",
   },
   fill: {
     store: 'meie pood',

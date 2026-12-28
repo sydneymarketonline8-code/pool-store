@@ -25,6 +25,33 @@ window.STORE = {
     featureImage: '',
     // video: muted, looping clip above the three set-up steps (.webm or .mp4). Empty = no video.
     video: 'media/installed-in-30-minutes.webm',
+    // gallery: photos for the scrolling strip below the set-up steps (portrait photos look best). Empty list = no strip.
+    gallery: [
+      'media/gallery/gallery-01.jpg',
+      'media/gallery/gallery-02.jpg',
+      'media/gallery/gallery-03.webp',
+      'media/gallery/gallery-04.webp',
+      'media/gallery/gallery-05.jpg',
+      'media/gallery/gallery-06.jpg',
+      'media/gallery/gallery-07.jpg',
+      'media/gallery/gallery-08.webp',
+      'media/gallery/gallery-09.jpg',
+      'media/gallery/gallery-10.webp',
+      'media/gallery/gallery-11.webp',
+      'media/gallery/gallery-12.webp',
+      'media/gallery/gallery-13.webp',
+      'media/gallery/gallery-14.webp',
+      'media/gallery/gallery-15.webp',
+      'media/gallery/gallery-16.webp',
+      'media/gallery/gallery-17.jpg',
+      'media/gallery/gallery-18.webp',
+      'media/gallery/gallery-19.webp',
+      'media/gallery/gallery-20.webp',
+      'media/gallery/gallery-21.webp',
+      'media/gallery/gallery-22.jpg',
+      'media/gallery/gallery-23.webp',
+      'media/gallery/gallery-24.webp',
+    ],
   },
 
   // Your business details. Shown on the Contact and Legal notice pages and required before going live.

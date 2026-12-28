@@ -269,6 +269,9 @@ window.I18N = {
     "Why Drop Stitch?": "Dlaczego Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Tak. Masz 14 dni na odstąpienie od zakupu bez podawania przyczyny.",
     "View all": "Zobacz wszystkie",
+    "Gallery": "Galeria",
+    "Previous photos": "Poprzednie zdjęcia",
+    "Next photos": "Następne zdjęcia",
   },
   fill: {
     store: 'nasz sklep',

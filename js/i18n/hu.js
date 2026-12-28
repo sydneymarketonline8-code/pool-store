@@ -269,6 +269,9 @@ window.I18N = {
     "Why Drop Stitch?": "Miért Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Igen. 14 napja van arra, hogy indoklás nélkül elálljon a vásárlástól.",
     "View all": "Az összes megtekintése",
+    "Gallery": "Galéria",
+    "Previous photos": "Előző képek",
+    "Next photos": "Következő képek",
   },
   fill: {
     store: 'boltunk',

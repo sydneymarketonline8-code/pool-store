@@ -269,6 +269,9 @@ window.I18N = {
     "Why Drop Stitch?": "De ce Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Da. Aveți la dispoziție 14 zile pentru a vă retrage din cumpărare fără a indica motivul.",
     "View all": "Vezi tot",
+    "Gallery": "Galerie",
+    "Previous photos": "Fotografiile anterioare",
+    "Next photos": "Fotografiile următoare",
   },
   fill: {
     store: 'magazinul nostru',

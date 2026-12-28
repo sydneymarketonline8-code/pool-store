@@ -269,6 +269,9 @@ window.I18N = {
     "Why Drop Stitch?": "Kāpēc Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Jā. Jums ir 14 dienas, lai atteiktos no pirkuma, nenorādot iemeslu.",
     "View all": "Skatīt visus",
+    "Gallery": "Galerija",
+    "Previous photos": "Iepriekšējie attēli",
+    "Next photos": "Nākamie attēli",
   },
   fill: {
     store: 'mūsu veikals',

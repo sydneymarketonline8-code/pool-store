@@ -269,6 +269,9 @@ window.I18N = {
     "Why Drop Stitch?": "Għaliex Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Iva. Għandek 14-il jum biex tirtira mix-xiri mingħajr ma tagħti raġuni.",
     "View all": "Ara kollha",
+    "Gallery": "Gallerija",
+    "Previous photos": "Ritratti preċedenti",
+    "Next photos": "Ritratti li jmiss",
   },
   fill: {
     store: 'il-ħanut tagħna',

@@ -236,6 +236,7 @@
         <span class="cat-label"><strong>${esc(cName(c.name))}</strong></span></a>`;
     }).join('');
     const featured = products.slice(0, 8);
+    const gallery = Array.isArray(H.gallery) ? H.gallery.filter(Boolean) : [];
     const featureImg = H.featureImage ? imgUrl(H.featureImage) : firstImg([bySlug['drop-stitch-inflatable-round-pool'], ...products].filter(Boolean));
     const heroStyle = [H.heroImage && `--hero:url('${imgUrl(H.heroImage)}')`, H.heroImageMobile && `--hero-m:url('${imgUrl(H.heroImageMobile)}')`].filter(Boolean).join(';');
     const trust = [['truck', FREE ? t('Free delivery to all 27 EU countries') : t('Delivery to all EU countries')],
@@ -281,6 +282,13 @@
         ${H.video ? `<div class="steps-video"><video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1" data-src="${esc(imgUrl(H.video))}"></video></div>` : ''}
         <ol class="steps">${steps.map(([h, p]) => `<li><h3>${h}</h3><p>${p}</p></li>`).join('')}</ol>
       </div></section>
+      ${gallery.length ? `<section class="section gallery-sec"><div class="wrap">
+        <div class="section-head"><h2 id="gallery-title">${t('Gallery')}</h2><div class="strip-nav">
+          <button type="button" class="icon-btn" data-strip="-1" aria-label="${esc(t('Previous photos'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button type="button" class="icon-btn" data-strip="1" aria-label="${esc(t('Next photos'))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+        </div></div></div>
+        <div class="gallery-strip" role="region" aria-labelledby="gallery-title" tabindex="0">${gallery.map(src => `<img src="${esc(imgUrl(src))}" alt="" loading="lazy" decoding="async">`).join('')}</div>
+      </section>` : ''}
       <section class="cta-band"><div class="wrap">
         <div><h2>${t('Ready to dive in?')}</h2><p>${t('Find the right size for your garden.')}${FREE ? ' ' + t('Free delivery to all EU countries.') : ''}</p></div>
         <a class="btn" href="/shop">${t('Shop all products')}</a>
@@ -681,6 +689,14 @@
     }), { rootMargin: '300px 0px' });
     vids.forEach(v => videoObserver.observe(v));
   }
+
+  // Gallery strip arrows: scroll by most of a screen width.
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-strip]');
+    if (!b) return;
+    const s = b.closest('section').querySelector('.gallery-strip');
+    s.scrollBy({ left: Math.sign(+b.dataset.strip) * s.clientWidth * 0.8, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
 
   // ---------- router ----------
   const SIMPLE_TITLES = { cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', 'order-complete': 'Order complete', 'order-received': 'Order received' };
