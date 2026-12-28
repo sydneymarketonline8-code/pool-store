@@ -268,6 +268,7 @@ window.I18N = {
     "Which size should I choose?": "Liema daqs għandi nagħżel?",
     "Why Drop Stitch?": "Għaliex Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Iva. Għandek 14-il jum biex tirtira mix-xiri mingħajr ma tagħti raġuni.",
+    "View all": "Ara kollha",
   },
   fill: {
     store: 'il-ħanut tagħna',

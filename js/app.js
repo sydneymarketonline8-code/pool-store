@@ -197,7 +197,7 @@
   const deliveryPhrase = () => FREE ? t('Free delivery to all EU countries.') : t('Delivery to EU countries.');
   function headFor(a, b) {
     const name = STORE.name, tagline = t(STORE.tagline);
-    if (!a) return { title: `${name} – ${tagline}`, description: `${tagline}. ${t('{n} products', { n: products.length })}. ${deliveryPhrase()}` };
+    if (!a) return { title: `${name} – ${tagline}`, description: `${tagline}. ${deliveryPhrase()}` };
     if (a === 'product') {
       const p = bySlug[b];
       if (!p) return { title: `${t('Page not found')} – ${name}`, robots: 'noindex' };
@@ -205,9 +205,9 @@
     }
     if (a === 'product-category') {
       const c = categories.find(x => x.slug === b);
-      return c ? { title: `${cName(c.name)} – ${name}`, description: `${cName(c.name)}: ${t('{n} products', { n: c.count })} – ${name}. ${deliveryPhrase()}` } : { title: `${t('Page not found')} – ${name}`, robots: 'noindex' };
+      return c ? { title: `${cName(c.name)} – ${name}`, description: `${cName(c.name)} – ${name}. ${deliveryPhrase()}` } : { title: `${t('Page not found')} – ${name}`, robots: 'noindex' };
     }
-    if (a === 'shop') return { title: `${t('Shop all products')} – ${name}`, description: `${t('{n} products', { n: products.length })} – ${name}: ${categories.map(c => cName(c.name)).join(', ')}.` };
+    if (a === 'shop') return { title: `${t('Shop all products')} – ${name}`, description: `${name}: ${categories.map(c => cName(c.name)).join(', ')}. ${deliveryPhrase()}` };
     if (PAGE_TITLES[a]) {
       const first = (pageHTML(a).match(/<p>([\s\S]*?)<\/p>/) || [])[1];
       return { title: `${t(PAGE_TITLES[a])} – ${name}`, description: first ? clip(first.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), 158) : `${t(PAGE_TITLES[a])} – ${name}.` };
@@ -233,7 +233,7 @@
     const tiles = categories.filter(c => c.slug !== 'accessories').map(c => {
       const src = firstImg(products.filter(p => p.categories.includes(c.name)));
       return `<a class="cat-tile${src ? ' has-img' : ''}" href="/product-category/${c.slug}">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : ''}
-        <span class="cat-label"><strong>${esc(cName(c.name))}</strong><span>${t('{n} products', { n: c.count })}</span></span></a>`;
+        <span class="cat-label"><strong>${esc(cName(c.name))}</strong></span></a>`;
     }).join('');
     const featured = products.slice(0, 8);
     const featureImg = H.featureImage ? imgUrl(H.featureImage) : firstImg([bySlug['drop-stitch-inflatable-round-pool'], ...products].filter(Boolean));
@@ -264,7 +264,7 @@
         <div class="cat-tiles">${tiles}</div>
       </div></section>
       <section class="section soft"><div class="wrap">
-        <div class="section-head"><h2>${t('Our products')}</h2><a href="/shop">${t('Shop all {n} products →', { n: products.length })}</a></div>
+        <div class="section-head"><h2>${t('Our products')}</h2><a href="/shop">${t('Shop all products')} →</a></div>
         <ul class="grid">${featured.map(card).join('')}</ul>
       </div></section>
       <section class="section"><div class="wrap split">
@@ -319,10 +319,9 @@
     const sel = (k, v) => (params.get(k) || '') === v ? ' selected' : '';
     const current = base.startsWith('/product-category/') ? base.split('/')[2] : (base === '/shop' ? 'all' : '');
 
-    const catList = `<li><a href="/shop"${current === 'all' ? ' aria-current="page"' : ''}><span>${t('All products')}</span><span>${products.length}</span></a></li>` +
-      categories.map(c => `<li><a href="/product-category/${c.slug}"${current === c.slug ? ' aria-current="page"' : ''}><span>${esc(cName(c.name))}</span><span>${c.count}</span></a></li>`).join('');
+    const catList = `<li><a href="/shop"${current === 'all' ? ' aria-current="page"' : ''}><span>${t('All products')}</span></a></li>` +
+      categories.map(c => `<li><a href="/product-category/${c.slug}"${current === c.slug ? ' aria-current="page"' : ''}><span>${esc(cName(c.name))}</span></a></li>`).join('');
     const groupChecks = groups.map(g => `<label class="check"><input type="checkbox" name="group" value="${esc(g)}"${params.getAll('group').includes(g) ? ' checked' : ''}> ${esc(gName(g))}</label>`).join('');
-    const first = (page - 1) * per + 1, last = Math.min(page * per, filtered.length);
     const pag = pages > 1 ? `<nav aria-label="${esc(t('Pagination'))}"><ul class="pagination">
         ${page > 1 ? `<li><a href="${pageLink(page - 1)}" aria-label="${esc(t('Previous page'))}">←</a></li>` : ''}
         ${Array.from({ length: pages }, (_, i) => i + 1).map(n => `<li><a href="${pageLink(n)}"${n === page ? ' aria-current="page"' : ''} aria-label="${esc(t('Page {n}', { n }))}">${n}</a></li>`).join('')}
@@ -354,7 +353,7 @@
         </aside>
         <section aria-labelledby="results-label">
           <div class="toolbar">
-            <p class="result-count" id="results-label">${filtered.length ? t('Showing {first}–{last} of {n} results', { first, last, n: filtered.length }) : t('No products match')}</p>
+            <p class="result-count${filtered.length ? ' sr-only' : ''}" id="results-label">${filtered.length ? esc(title) : t('No products match')}</p>
             <div class="controls">
               <label>${t('Sort')} <select data-param="sort">
                 <option value="default"${sel('sort', '')}${sel('sort', 'default')}>${t('Default')}</option>
@@ -920,9 +919,9 @@
     const gLink = g => '/shop?group=' + encodeURIComponent(g).replace(/%20/g, '+');
     const col = g => {
       const list = products.filter(p => p.group === g);
-      return `<div class="mega-col"><h3><a href="${gLink(g)}">${esc(GROUP_TITLES[g] ? t(GROUP_TITLES[g]) : gName(g))} <span class="count">${list.length}</span></a></h3><ul>` +
+      return `<div class="mega-col"><h3><a href="${gLink(g)}">${esc(GROUP_TITLES[g] ? t(GROUP_TITLES[g]) : gName(g))}</a></h3><ul>` +
         list.slice(0, 5).map(p => `<li><a href="/product/${p.slug}"><span>${esc(p.name)}</span><small>${fromPrice(p)}</small></a></li>`).join('') +
-        (list.length > 5 ? `<li><a class="more" href="${gLink(g)}">${t('View all {n}', { n: list.length })}</a></li>` : '') + '</ul></div>';
+        (list.length > 5 ? `<li><a class="more" href="${gLink(g)}">${t('View all')}</a></li>` : '') + '</ul></div>';
     };
     const feat = products.find(p => p.group === 'Pool with integrated seating' && p.images.length) || products.find(p => p.images.length) || products[0];
     const featHTML = feat ? `<a class="mega-feature" href="/product/${feat.slug}">
@@ -933,7 +932,7 @@
         <div class="mega-cols">${gs.map(col).join('')}</div>
         <aside class="mega-side">${featHTML}<ul class="usps">${usps.map(u => `<li>${u}</li>`).join('')}</ul></aside>
       </div>
-      <div class="mega-foot"><div class="wrap"><a href="/shop">${t('Shop all {n} products →', { n: products.length })}</a>
+      <div class="mega-foot"><div class="wrap"><a href="/shop">${t('Shop all products')} →</a>
         ${categories.map(c => `<a href="/product-category/${c.slug}">${esc(cName(c.name))}</a>`).join('')}</div></div>`;
   })();
   if (langList) {

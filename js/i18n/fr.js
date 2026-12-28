@@ -268,6 +268,7 @@ window.I18N = {
     "Which size should I choose?": "Quelle taille choisir ?",
     "Why Drop Stitch?": "Pourquoi le Drop Stitch ?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Oui. Vous disposez de 14 jours pour vous rétracter de votre achat sans avoir à donner de motif.",
+    "View all": "Tout voir",
   },
   fill: {
     store: 'notre boutique',

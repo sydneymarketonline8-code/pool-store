@@ -124,7 +124,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
 
   if (!a) {
     title = `${name} – ${tagline}`;
-    description = `${tagline}. ${t('{n} products', { n: products.length })}. ${delivery}`;
+    description = `${tagline}. ${delivery}`;
     canonicalPath = '/';
     lds.push({ '@context': 'https://schema.org', '@type': 'WebSite', name, url: url('/'), inLanguage: lang,
       potentialAction: { '@type': 'SearchAction', target: `${url('/search')}?q={search_term_string}`, 'query-input': 'required name=search_term_string' } });
@@ -140,7 +140,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
       [t('Which size should I choose?'), t('Each pool page has a size table with the dimensions and the recommended number of people. Contact us if you are unsure.')]];
     lds.push({ '@context': 'https://schema.org', '@type': 'FAQPage', inLanguage: lang,
       mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) });
-    content = `<h1>${t('Inflatable pools, built to last')}</h1><p>${t('Rigid Drop Stitch walls and a quick set-up, without any building work.')}${free ? ' ' + t('Free delivery to all 27 EU countries.') : ''}</p><h2>${t('Categories')}</h2><ul>${categories.map(c => `<li><a href="/product-category/${esc(c.slug)}">${esc(cName(c.name))}</a> (${c.count})</li>`).join('')}</ul><h2>${t('Shop all products')}</h2>${productList(products)}<h2>${t('Frequently asked questions')}</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`;
+    content = `<h1>${t('Inflatable pools, built to last')}</h1><p>${t('Rigid Drop Stitch walls and a quick set-up, without any building work.')}${free ? ' ' + t('Free delivery to all 27 EU countries.') : ''}</p><h2>${t('Categories')}</h2><ul>${categories.map(c => `<li><a href="/product-category/${esc(c.slug)}">${esc(cName(c.name))}</a></li>`).join('')}</ul><h2>${t('Shop all products')}</h2>${productList(products)}<h2>${t('Frequently asked questions')}</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}`;
   } else if (a === 'product' && b && parts.length === 2) {
     const p = products.find(x => x.slug === b);
     if (!p) notFound();
@@ -165,7 +165,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
     else {
       const list = products.filter(p => p.categories.includes(c.name));
       title = `${cName(c.name)}${page > 1 ? ` – ${t('Page {n}', { n: page })}` : ''} – ${name}`;
-      description = `${cName(c.name)}: ${t('{n} products', { n: c.count })} – ${name}. ${delivery}`;
+      description = `${cName(c.name)} – ${name}. ${delivery}`;
       canonicalPath = `/product-category/${c.slug}`;
       lds.push(breadcrumbLd(url, [[t('Home'), '/'], [t('Shop'), '/shop'], [cName(c.name)]]));
       lds.push({ '@context': 'https://schema.org', '@type': 'ItemList', name: cName(c.name),
@@ -174,7 +174,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
     }
   } else if (a === 'shop' && parts.length === 1) {
     title = `${t('Shop all products')}${page > 1 ? ` – ${t('Page {n}', { n: page })}` : ''} – ${name}`;
-    description = `${t('{n} products', { n: products.length })} – ${name}: ${categories.map(c => cName(c.name)).join(', ')}.`;
+    description = `${name}: ${categories.map(c => cName(c.name)).join(', ')}. ${delivery}`;
     content = `<h1>${t('Shop')}</h1>${productList(products)}`;
   } else if (PAGE_TITLES[a] && parts.length === 1) {
     const pt = t(PAGE_TITLES[a]);

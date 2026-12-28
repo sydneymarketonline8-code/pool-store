@@ -268,6 +268,7 @@ window.I18N = {
     "Which size should I choose?": "Ποιο μέγεθος να διαλέξω;",
     "Why Drop Stitch?": "Γιατί Drop Stitch;",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Ναι. Έχετε 14 ημέρες για να υπαναχωρήσετε από την αγορά χωρίς να δηλώσετε αιτία.",
+    "View all": "Δείτε όλα",
   },
   fill: {
     store: 'το κατάστημά μας',

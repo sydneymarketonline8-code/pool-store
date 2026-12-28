@@ -268,6 +268,7 @@ window.I18N = {
     "Which size should I choose?": "Kokį dydį pasirinkti?",
     "Why Drop Stitch?": "Kodėl Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Taip. Per 14 dienų galite atsisakyti pirkimo nenurodydami priežasties.",
+    "View all": "Žiūrėti visus",
   },
   fill: {
     store: 'mūsų parduotuvė',

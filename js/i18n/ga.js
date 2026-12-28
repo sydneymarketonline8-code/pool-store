@@ -268,6 +268,7 @@ window.I18N = {
     "Which size should I choose?": "Cén méid ba cheart dom a roghnú?",
     "Why Drop Stitch?": "Cén fáth Drop Stitch?",
     "Yes. You have 14 days to withdraw from your purchase without giving a reason.": "Is féidir. Tá 14 lá agat chun tarraingt siar ó do cheannachán gan aon chúis a thabhairt.",
+    "View all": "Féach ar fad",
   },
   fill: {
     store: 'ár siopa',
