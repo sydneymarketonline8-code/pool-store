@@ -312,6 +312,8 @@ th { background: var(--soft); font-size: .9rem; }
 .site-footer .logo { color: #fff; }
 .logo-img { display: inline-flex; align-items: center; flex-shrink: 0; }
 .logo-img img { display: block; height: 36px; width: auto; }
+.footer-logo { margin-bottom: .75rem; }
+.footer-logo img { height: 32px; }
 .site-footer a { color: #d5e0e6; text-decoration: none; }
 .site-footer a:hover { color: #fff; text-decoration: underline; }
 .notice.ok { background: #dff3e4; border-color: #a8d8b5; }
@@ -343,6 +345,7 @@ th { background: var(--soft); font-size: .9rem; }
   .logo { font-size: 1.15rem; }
   .logo-img { flex: 0 1 auto; min-width: 0; }
   .logo-img img { width: min(140px, calc(100vw - 286px)); height: auto; }
+  .footer-logo img { width: auto; height: 28px; }
   .header-actions { margin-left: auto; }
   .search { order: 5; width: 100%; margin: .25rem 0 .2rem; }
   .search input { width: 100%; flex: 1; }

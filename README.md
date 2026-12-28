@@ -161,7 +161,7 @@ The shop is available in English and the other 23 official EU languages.
 
 - `js/config.js`: store name, tagline and business details
 - `js/pages.js`: text for the About, Contact and legal pages
-- Header logo: `media/brand/logo.png` (the wordmark without the tagline, transparent background), set in `index.html`. To change it, replace that file with a PNG of about 690 × 120 px. The original full logo is `media/brand/ipoolgo-logo.png`.
+- Header logo: `media/brand/logo.png` (the wordmark without the tagline, transparent background), set in `index.html`. To change it, replace that file with a PNG of about 690 × 120 px. The footer uses `media/brand/logo-on-dark.png` (same logo with the blue letters in white, for the dark footer). The original full logo is `media/brand/ipoolgo-logo.png`.
 - Home page images: upload them in the admin (Images), then set the paths under `home` in `js/config.js`.
   - `heroImage`: the top banner, about 1920 × 800 px. The headline sits on the left, so keep that side calm. Without it the banner shows a blue gradient.
   - `heroImageMobile` (optional): a portrait version for phones, about 800 × 1000 px.
