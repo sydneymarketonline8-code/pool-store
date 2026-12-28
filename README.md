@@ -44,12 +44,15 @@ The store is live at **https://pool-store-ten.vercel.app** (admin: **https://poo
 - **Railway** (project and service `pool-store`) runs `node tools/serve.mjs`. It renders every page with its SEO tags, and serves `robots.txt`, `sitemap.xml`, the catalogue, images, the API and the admin API. Its address is https://pool-store-production.up.railway.app.
 - **Data:** a Railway volume is mounted at `/data` (`STORAGE_DIR=/data`). The catalogue CSV, images, backups, orders and the admin password are stored there, so they survive redeploys. On the very first start the server copies `data/products.csv` and `images/` from the upload to the volume. After that, change the catalogue through the admin page, not by redeploying.
 
-Redeploying after code changes, from this folder:
+**Deploying:** the code is in the private GitHub repository `sydneymarketonline8-code/pool-store`. Both Vercel and Railway are connected to its `main` branch, so a push deploys both:
 
 ```
-railway up --ci          # server (pages, API, admin)
-vercel --prod --yes      # static CSS/JS/admin page
+git add -A
+git commit -m "Describe the change"
+git push
 ```
+
+Manual deploys from this folder still work if needed: `railway up --ci` and `vercel --prod --yes`.
 
 Deploy both when you change `js/` or `css/`, because the server also reads `js/config.js` and `js/pages.js` to build page titles.
 
