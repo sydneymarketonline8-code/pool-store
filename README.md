@@ -137,6 +137,17 @@ To rebuild by hand after editing `data/products.csv`, run `node tools/build-data
 - Empty info pages (terms, privacy and so on) are marked `noindex` until you write them in `js/pages.js`.
 - To get found: add the site in Google Search Console and submit `https://<your domain>/sitemap.xml`. Product images, real descriptions and your own domain will help rankings most.
 
+## Languages
+
+The shop is available in English and the other 23 official EU languages.
+
+- English is at `/`. Each other language has its own prefix: `/de/`, `/fr/`, `/pl/`, `/el/` and so on. The language menu in the header switches between them and keeps you on the same page.
+- The server renders every language version: translated text, `<html lang>` and links that stay inside the language. Each page lists its versions in other languages with `hreflang` links (plus `x-default` pointing to English), and `/sitemap.xml` includes every language.
+- Each language's texts (interface, information and legal pages, product names and descriptions) are in `js/i18n/<code>.js`. To switch a language off, remove its line from `languages` in `js/config.js`.
+- Stripe's payment page opens in the shopper's language where Stripe supports it; Maltese falls back to automatic. Bank-transfer orders record the shop language, which appears in the admin list and in the order CSV.
+- Product translations are linked to the English text. **If you change a product's English name or descriptions (for example with a new CSV), that product shows in English in the other languages until its translation is updated.** Run `node tools/i18n-check.mjs` to list missing or out-of-date translations. `node tools/i18n-check.mjs --products` prints the current English product texts to translate from.
+- The translations were made with AI assistance. Have a native speaker check them, and a lawyer the legal pages (terms, privacy, returns, legal notice) before you rely on them.
+
 ## Store name and pages
 
 - `js/config.js`: store name, tagline and business details

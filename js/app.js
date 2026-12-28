@@ -3,16 +3,67 @@
   const { products, categories } = window.CATALOGUE;
   const STORE = window.STORE;
   const main = document.getElementById('main');
+
+  // ---------- language ----------
+  // English lives at /, other languages at /de/, /fr/, ... Their texts come from js/i18n/<code>.js,
+  // which the server adds to the page as window.I18N. Missing texts fall back to English.
+  const LANGS = STORE.languages || { en: 'English' };
+  const LANG = (() => { const m = location.pathname.match(/^\/([a-z]{2})(?=\/|$)/); return m && m[1] !== 'en' && LANGS[m[1]] ? m[1] : 'en'; })();
+  const PRE = LANG === 'en' ? '' : '/' + LANG;
+  const I18N = window.I18N && window.I18N.lang === LANG ? window.I18N : {};
+  const UI = I18N.ui || {};
+  // English plural forms; other languages give theirs as { one, few, many, other } objects.
+  const EN_PLURALS = {
+    '{n} products': { one: '{n} product', other: '{n} products' },
+    'Showing {first}–{last} of {n} results': { one: 'Showing {first}–{last} of {n} result', other: 'Showing {first}–{last} of {n} results' },
+    'Open cart, {n} items': { one: 'Open cart, {n} item', other: 'Open cart, {n} items' },
+    '{n} options': { one: '{n} option', other: '{n} options' },
+    'Please pay within {n} days.': { one: 'Please pay within {n} day.', other: 'Please pay within {n} days.' },
+  };
+  let pluralOf = n => (n === 1 ? 'one' : 'other');
+  try { const pr = new Intl.PluralRules(LANG); pluralOf = n => pr.select(n); } catch { /* old browser */ }
+  // t(text, vars) returns the text in the page's language. Translations are trusted HTML
+  // from the repository; escape any shop data (product names etc.) before passing it in.
+  function t(s, v) {
+    let r = UI[s] != null ? UI[s] : EN_PLURALS[s] != null ? EN_PLURALS[s] : s;
+    if (typeof r === 'object') r = r[pluralOf(+(v && v.n))] || r.other || s;
+    return v ? String(r).replace(/\{(\w+)\}/g, (m, k) => (k in v ? v[k] : m)) : r;
+  }
+  const lower = s => String(s).toLocaleLowerCase(LANG);
+  const tOpt = name => { const o = t(name || 'Option'); return { option: lower(o), Option: o }; };
+  // Adds the language prefix to an internal link: /shop -> /de/shop.
+  const SKIP = /^\/(admin|api|images|css|js)(\/|\.|$)|^\/(favicon|robots|sitemap)/;
+  const L = h => (!PRE || typeof h !== 'string' || !h.startsWith('/') || h.startsWith('//') || h === PRE || h.startsWith(PRE + '/') || h.startsWith(PRE + '?') || SKIP.test(h))
+    ? h : h === '/' ? PRE : h.startsWith('/?') ? PRE + h.slice(1) : PRE + h;
+  if (PRE) {
+    const fix = () => document.querySelectorAll('a[href^="/"]:not([data-lang-link])').forEach(a => { const h = a.getAttribute('href'), n = L(h); if (n !== h) a.setAttribute('href', n); });
+    let queued = false;
+    new MutationObserver(() => { if (!queued) { queued = true; queueMicrotask(() => { queued = false; fix(); }); } }).observe(document.body, { childList: true, subtree: true });
+    fix();
+  }
+  // A product's translation is used only while its English text is unchanged, so edited prices,
+  // sizes or specs never show up in an out-of-date translation.
+  const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
+  for (const p of products) {
+    const tr = (I18N.products || {})[p.slug];
+    if (tr && tr.h === hash([p.name, p.short || '', p.description || ''].join('\n'))) {
+      if (tr.name) p.name = tr.name;
+      if (tr.short) p.short = tr.short;
+      if (tr.description) p.description = tr.description;
+    }
+  }
   const bySlug = Object.fromEntries(products.map(p => [p.slug, p]));
   const byId = Object.fromEntries(products.map(p => [p.id, p]));
   const groups = [...new Set(products.map(p => p.group))];
+  const gName = g => t(g);   // product group, e.g. "Pool cover"
+  const cName = c => t(c);   // category, e.g. "Ice Bath"
 
   // ---------- helpers ----------
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' });
+  let eur;
+  try { eur = new Intl.NumberFormat(LANG === 'en' ? 'en-IE' : LANG, { style: 'currency', currency: 'EUR' }); } catch { eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }); }
   const money = n => eur.format(n);
   const FREE = !!(STORE.shipping && STORE.shipping.freeEU);
-  const shipText = FREE ? 'Free' : 'Calculated at checkout';
   const catSlug = name => (categories.find(c => c.name === name) || {}).slug;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('ps_' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -41,6 +92,29 @@
   fetch('/api/status').then(r => r.json()).then(d => { checkoutMode = d.checkout; if (/^(checkout|cart)$/.test(parseHash().parts[0] || '')) render(); })
     .catch(() => { checkoutMode = 'off'; });
 
+  // Error messages from the server, by code, so they can be shown in the page's language.
+  const ERRORS = {
+    empty: 'Your cart is empty.',
+    unavailable: 'A product in your cart is no longer available. Please review your cart.',
+    quantity: 'Invalid quantity.',
+    option: 'Please choose a {option} for {name}.',
+    not_online: "{name} can't be bought online yet. Please contact us to order.",
+    prices: 'Prices have changed since you added these items. Please review your cart.',
+    rate: 'Too many requests. Please wait a minute and try again.',
+    details: 'Please check your details and try again.',
+    order_limit: 'Too many orders from this connection in the last hour. Please contact us to place more orders.',
+    payment_off: "Online payment isn't available yet.",
+    payment_failed: "We couldn't start the payment. Please try again in a moment.",
+    failed: 'Your order could not be placed.',
+  };
+  const errText = (d, fallback) => {
+    if (d && d.code && ERRORS[d.code]) {
+      const p = d.slug && bySlug[d.slug];
+      return t(ERRORS[d.code], { name: p ? p.name : (d.name || ''), ...tOpt(p && p.optionName) });
+    }
+    return (d && d.error) || fallback;
+  };
+
   const ICONS = {
     Pool: '<svg viewBox="0 0 48 48" aria-hidden="true"><ellipse cx="24" cy="30" rx="18" ry="7"/><path d="M6 30V20c0-3.9 8-7 18-7s18 3.1 18 7v10"/><path d="M12 24c3 2 6 2 9 0s6-2 9 0 6 2 9 0"/></svg>',
     'Pool with integrated seating': '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="6" y="14" width="36" height="22" rx="5"/><path d="M10 30h28M12 24c3 2 6 2 9 0s6-2 9 0"/></svg>',
@@ -49,58 +123,63 @@
     'Inflatable furniture': '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 34V22a5 5 0 0 1 10 0v4h12v-4a5 5 0 0 1 10 0v12z"/><path d="M8 34h32"/></svg>',
     'Pool equipment': '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M16 6v30M32 6v30M16 14h16M16 24h16"/><path d="M10 40c4 2 8 2 12 0s8-2 12 0"/></svg>',
   };
-  const placeholder = (p, big) => `<div class="ph" role="img" aria-label="No image available for ${esc(p.name)}"><div>${ICONS[p.group] || ICONS.Pool}${big ? '<span>Image coming soon</span>' : ''}</div></div>`;
+  const placeholder = (p, big) => `<div class="ph" role="img" aria-label="${esc(t('No image available for {name}', { name: p.name }))}"><div>${ICONS[p.group] || ICONS.Pool}${big ? `<span>${t('Image coming soon')}</span>` : ''}</div></div>`;
   const hasImg = p => p.images && p.images.length > 0;
   // Main image, or the placeholder when the CSV has none for this product.
   const thumb = (p, alt = '') => hasImg(p)
     ? `<div class="img-box"><img src="${esc(imgUrl(p.images[0]))}" alt="${esc(alt)}" loading="lazy" data-slug="${p.slug}"></div>`
     : placeholder(p);
+  const imgAlt = (p, i, n) => n > 1 ? t('{name}, image {i} of {n}', { name: p.name, i, n }) : p.name;
   function gallery(p) {
     if (!hasImg(p)) return placeholder(p, true);
     const imgs = p.images;
     return `<div class="gallery">
-      <div class="img-box main"><img id="gallery-main" src="${esc(imgUrl(imgs[0]))}" alt="${esc(p.name)}${imgs.length > 1 ? ', image 1 of ' + imgs.length : ''}" data-slug="${p.slug}"></div>
-      ${imgs.length > 1 ? `<ul class="thumbs" aria-label="Product images">${imgs.map((src, i) => `<li><button type="button" class="thumb" data-gallery="${i}" aria-label="Show image ${i + 1} of ${imgs.length}" aria-pressed="${i === 0}"><img src="${esc(imgUrl(src))}" alt="" loading="lazy" data-slug="${p.slug}"></button></li>`).join('')}</ul>` : ''}
+      <div class="img-box main"><img id="gallery-main" src="${esc(imgUrl(imgs[0]))}" alt="${esc(imgAlt(p, 1, imgs.length))}" data-slug="${p.slug}"></div>
+      ${imgs.length > 1 ? `<ul class="thumbs" aria-label="${esc(t('Product images'))}">${imgs.map((src, i) => `<li><button type="button" class="thumb" data-gallery="${i}" aria-label="${esc(t('Show image {i} of {n}', { i: i + 1, n: imgs.length }))}" aria-pressed="${i === 0}"><img src="${esc(imgUrl(src))}" alt="" loading="lazy" data-slug="${p.slug}"></button></li>`).join('')}</ul>` : ''}
     </div>`;
   }
 
   const priceHTML = p => p.isRange
     ? `<span class="price">${money(p.min)} – ${money(p.max)}</span>`
     : `<span class="price">${money(p.min)}</span>`;
+  const fromPrice = p => p.isRange ? t('from {price}', { price: money(p.min) }) : money(p.min);
 
   const wishIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
   const cmpIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg>';
+  const toggles = p => `<button class="toggle-btn wish" data-wish="${p.id}" aria-pressed="${state.wishlist.includes(p.id)}" aria-label="${esc(t('Wishlist: {name}', { name: p.name }))}">${wishIcon}</button>
+          <button class="toggle-btn" data-cmp="${p.id}" aria-pressed="${state.compare.includes(p.id)}" aria-label="${esc(t('Compare: {name}', { name: p.name }))}">${cmpIcon}</button>`;
 
   function card(p) {
-    const inWish = state.wishlist.includes(p.id), inCmp = state.compare.includes(p.id);
     const many = opts(p).length > 1;
-    const buy = many ? `<a class="btn sm" href="/product/${p.slug}">Choose ${esc(p.optionName.toLowerCase())}</a>`
-      : p.isRange && !opts(p).length ? `<a class="btn sm ghost" href="/product/${p.slug}">View options</a>`
-      : `<button class="btn sm" data-add="${p.id}"${opts(p).length ? ` data-opt="${opts(p)[0].key}"` : ''}>Add to cart</button>`;
+    const buy = many ? `<a class="btn sm" href="/product/${p.slug}">${t('Choose {option}', tOpt(p.optionName))}</a>`
+      : p.isRange && !opts(p).length ? `<a class="btn sm ghost" href="/product/${p.slug}">${t('View options')}</a>`
+      : `<button class="btn sm" data-add="${p.id}"${opts(p).length ? ` data-opt="${opts(p)[0].key}"` : ''}>${t('Add to cart')}</button>`;
     return `<li><article class="card">
-      <a class="media" href="/product/${p.slug}" tabindex="-1" aria-hidden="true">${thumb(p)}${many || p.isRange ? '<span class="tag">Options</span>' : ''}</a>
+      <a class="media" href="/product/${p.slug}" tabindex="-1" aria-hidden="true">${thumb(p)}${many || p.isRange ? `<span class="tag">${t('Options')}</span>` : ''}</a>
       <div class="body">
-        <p class="cats">${esc(p.group)}</p>
+        <p class="cats">${esc(gName(p.group))}</p>
         <h3><a href="/product/${p.slug}">${esc(p.name)}</a></h3>
         ${priceHTML(p)}
         <div class="actions">
           ${buy}
-          <button class="toggle-btn wish" data-wish="${p.id}" aria-pressed="${inWish}" aria-label="Wishlist: ${esc(p.name)}">${wishIcon}</button>
-          <button class="toggle-btn" data-cmp="${p.id}" aria-pressed="${inCmp}" aria-label="Compare: ${esc(p.name)}">${cmpIcon}</button>
+          ${toggles(p)}
         </div>
       </div></article></li>`;
   }
 
-  const crumbs = items => `<nav class="crumbs wrap" aria-label="Breadcrumb"><ol>${items.map((it, i) =>
+  const crumbs = items => `<nav class="crumbs wrap" aria-label="${esc(t('Breadcrumb'))}"><ol>${items.map((it, i) =>
     i === items.length - 1 ? `<li aria-current="page">${esc(it[0])}</li>` : `<li><a href="${it[1]}">${esc(it[0])}</a></li>`).join('')}</ol></nav>`;
+  const HOME = () => [t('Home'), '/'];
 
-  // Routes use real paths (/product/slug) so search engines can index every page.
+  // Routes use real paths (/product/slug, /de/product/slug) so search engines can index every page.
   function parseHash() {
-    return { parts: location.pathname.split('/').filter(Boolean).map(decodeURIComponent), params: new URLSearchParams(location.search) };
+    let path = location.pathname;
+    if (PRE && (path === PRE || path.startsWith(PRE + '/'))) path = path.slice(PRE.length) || '/';
+    return { parts: path.split('/').filter(Boolean).map(decodeURIComponent), params: new URLSearchParams(location.search) };
   }
-  function navigate(url) { history.pushState({}, '', url); render(); }
+  function navigate(url) { history.pushState({}, '', L(url)); render(); }
   // Old #/ links (bookmarks, shared links) move to the matching real path.
-  if (location.hash.startsWith('#/')) history.replaceState({}, '', location.hash.slice(1));
+  if (location.hash.startsWith('#/')) history.replaceState({}, '', L(location.hash.slice(1)));
   const imgUrl = src => /^https?:\/\//i.test(src) ? src : '/' + String(src).replace(/^\/+/, '');
 
   // Page title, description, canonical link and robots tag, kept in step with the server-rendered ones.
@@ -110,72 +189,77 @@
     if (description) { meta('meta[name="description"]', 'content', description); meta('meta[property="og:description"]', 'content', description); }
     meta('meta[property="og:title"]', 'content', title);
     meta('meta[name="robots"]', 'content', robots);
-    meta('link[rel="canonical"]', 'href', location.origin + location.pathname + (location.pathname.startsWith('/product-category/') || location.pathname === '/shop' ? (new URLSearchParams(location.search).get('page') ? '?page=' + new URLSearchParams(location.search).get('page') : '') : ''));
+    const { parts, params } = parseHash();
+    const listing = parts[0] === 'product-category' || (parts[0] === 'shop' && parts.length === 1);
+    meta('link[rel="canonical"]', 'href', location.origin + location.pathname + (listing && params.get('page') ? '?page=' + params.get('page') : ''));
   }
-  function headFor(a, b, params) {
-    const name = STORE.name;
-    if (!a) return { title: `${name} – ${STORE.tagline}`, description: `${STORE.tagline}. Shop ${products.length} products online with ${FREE ? 'free delivery' : 'delivery'} to EU countries.` };
+  const clip = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…';
+  const deliveryPhrase = () => FREE ? t('Free delivery to all EU countries.') : t('Delivery to EU countries.');
+  function headFor(a, b) {
+    const name = STORE.name, tagline = t(STORE.tagline);
+    if (!a) return { title: `${name} – ${tagline}`, description: `${tagline}. ${t('{n} products', { n: products.length })}. ${deliveryPhrase()}` };
     if (a === 'product') {
       const p = bySlug[b];
-      if (!p) return { title: `Page not found – ${name}`, robots: 'noindex' };
-      return { title: `${p.name} – ${name}`, description: p.short ? (p.short.length <= 158 ? p.short : p.short.slice(0, 157).replace(/\s+\S*$/, '') + '…') : `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, ${FREE ? 'free delivery' : 'delivery'} to EU countries.` };
+      if (!p) return { title: `${t('Page not found')} – ${name}`, robots: 'noindex' };
+      return { title: `${p.name} – ${name}`, description: p.short ? clip(p.short, 158) : `${p.name}: ${gName(p.group)}, ${fromPrice(p)}. ${deliveryPhrase()}` };
     }
     if (a === 'product-category') {
       const c = categories.find(x => x.slug === b);
-      return c ? { title: `${c.name} – ${name}`, description: `Shop ${c.count} ${c.name.toLowerCase()} products at ${name}. Prices in euros, ${FREE ? 'free delivery' : 'delivery'} to EU countries.` } : { title: `Page not found – ${name}`, robots: 'noindex' };
+      return c ? { title: `${cName(c.name)} – ${name}`, description: `${cName(c.name)}: ${t('{n} products', { n: c.count })} – ${name}. ${deliveryPhrase()}` } : { title: `${t('Page not found')} – ${name}`, robots: 'noindex' };
     }
-    if (a === 'shop') return { title: `Shop all products – ${name}`, description: `All ${products.length} products from ${name}: ${categories.map(c => c.name.toLowerCase()).join(', ')}.` };
-    if (PAGE_TITLES[a]) return { title: `${PAGE_TITLES[a]} – ${name}`, description: `${PAGE_TITLES[a]} – ${name}.` };
+    if (a === 'shop') return { title: `${t('Shop all products')} – ${name}`, description: `${t('{n} products', { n: products.length })} – ${name}: ${categories.map(c => cName(c.name)).join(', ')}.` };
+    if (PAGE_TITLES[a]) {
+      const first = (pageHTML(a).match(/<p>([\s\S]*?)<\/p>/) || [])[1];
+      return { title: `${t(PAGE_TITLES[a])} – ${name}`, description: first ? clip(first.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), 158) : `${t(PAGE_TITLES[a])} – ${name}.` };
+    }
     return { title: document.title, robots: 'noindex,follow' }; // search, cart, checkout, wishlist, compare, order pages
   }
   const setParams = (base, params) => { const s = params.toString(); return base + (s ? '?' + s : ''); };
 
   // ---------- views ----------
   function viewHome() {
-    document.title = STORE.name;
     const tiles = categories.filter(c => c.slug !== 'accessories')
-      .map(c => `<a class="cat-tile" href="/product-category/${c.slug}"><strong>${esc(c.name)}</strong><span>${c.count} product${c.count === 1 ? '' : 's'}</span></a>`).join('');
+      .map(c => `<a class="cat-tile" href="/product-category/${c.slug}"><strong>${esc(cName(c.name))}</strong><span>${t('{n} products', { n: c.count })}</span></a>`).join('');
     const pools = products.filter(p => p.categories.includes('Pools'));
     const furniture = products.filter(p => p.categories.includes('Inflatable Furniture'));
     return `
       <section class="hero"><div class="wrap">
-        <h1>${esc(STORE.tagline)}</h1>
-        <p>Browse ${products.length} products across ${categories.length} categories, with prices in euros.</p>
-        <a class="btn" href="/shop">Shop all products</a>
-        <a class="btn ghost" href="/product-category/pools">View pools</a>
+        <h1>${esc(t(STORE.tagline))}</h1>
+        <p>${t('Browse {n} products across {c} categories, with prices in euros.', { n: products.length, c: categories.length })}${FREE ? ' ' + t('Free delivery to all EU countries.') : ''}</p>
+        <a class="btn" href="/shop">${t('Shop all products')}</a>
+        <a class="btn ghost" href="/product-category/pools">${t('View pools')}</a>
       </div></section>
       <section class="section"><div class="wrap">
-        <div class="section-head"><h2>Shop by category</h2></div>
+        <div class="section-head"><h2>${t('Shop by category')}</h2></div>
         <div class="cat-tiles">${tiles}</div>
       </div></section>
       <section class="section soft"><div class="wrap">
-        <div class="section-head"><h2>Pools</h2><a href="/product-category/pools">See all pools</a></div>
+        <div class="section-head"><h2>${t('Pools')}</h2><a href="/product-category/pools">${t('See all pools')}</a></div>
         <ul class="grid">${pools.map(card).join('')}</ul>
       </div></section>
       <section class="section"><div class="wrap">
-        <div class="section-head"><h2>Inflatable furniture</h2><a href="/product-category/inflatable-furniture">See all furniture</a></div>
+        <div class="section-head"><h2>${t('Inflatable furniture')}</h2><a href="/product-category/inflatable-furniture">${t('See all furniture')}</a></div>
         <ul class="grid">${furniture.map(card).join('')}</ul>
       </div></section>`;
   }
 
   function filterSort(list, params) {
-    const q = (params.get('q') || '').trim().toLowerCase();
+    const q = lower((params.get('q') || '').trim());
     const gs = params.getAll('group');
     const min = parseFloat(params.get('min')), max = parseFloat(params.get('max'));
     const type = params.get('type');
     let out = list.filter(p =>
-      (!q || (p.name + ' ' + p.group + ' ' + p.categories.join(' ')).toLowerCase().includes(q)) &&
+      (!q || lower([p.name, p.group, gName(p.group), ...p.categories, ...p.categories.map(cName)].join(' ')).includes(q)) &&
       (!gs.length || gs.includes(p.group)) &&
       (isNaN(min) || p.max >= min) && (isNaN(max) || p.min <= max) &&
       (!type || (type === 'fixed' ? !p.isRange : p.isRange)));
     const sort = params.get('sort') || 'default';
-    const cmp = { name: (a, b) => a.name.localeCompare(b.name), 'price-asc': (a, b) => a.min - b.min, 'price-desc': (a, b) => b.max - a.max }[sort];
+    const cmp = { name: (a, b) => a.name.localeCompare(b.name, LANG), 'price-asc': (a, b) => a.min - b.min, 'price-desc': (a, b) => b.max - a.max }[sort];
     if (cmp) out = [...out].sort(cmp);
     return out;
   }
 
   function viewShop(base, title, list, params, crumbTrail) {
-    document.title = `${title} – ${STORE.name}`;
     const per = STORE.perPageOptions.includes(+params.get('per')) ? +params.get('per') : STORE.defaultPerPage;
     const filtered = filterSort(list, params);
     const pages = Math.max(1, Math.ceil(filtered.length / per));
@@ -187,57 +271,57 @@
     const sel = (k, v) => (params.get(k) || '') === v ? ' selected' : '';
     const current = base.startsWith('/product-category/') ? base.split('/')[2] : (base === '/shop' ? 'all' : '');
 
-    const catList = `<li><a href="/shop"${current === 'all' ? ' aria-current="page"' : ''}><span>All products</span><span>${products.length}</span></a></li>` +
-      categories.map(c => `<li><a href="/product-category/${c.slug}"${current === c.slug ? ' aria-current="page"' : ''}><span>${esc(c.name)}</span><span>${c.count}</span></a></li>`).join('');
-    const groupChecks = groups.map(g => `<label class="check"><input type="checkbox" name="group" value="${esc(g)}"${params.getAll('group').includes(g) ? ' checked' : ''}> ${esc(g)}</label>`).join('');
+    const catList = `<li><a href="/shop"${current === 'all' ? ' aria-current="page"' : ''}><span>${t('All products')}</span><span>${products.length}</span></a></li>` +
+      categories.map(c => `<li><a href="/product-category/${c.slug}"${current === c.slug ? ' aria-current="page"' : ''}><span>${esc(cName(c.name))}</span><span>${c.count}</span></a></li>`).join('');
+    const groupChecks = groups.map(g => `<label class="check"><input type="checkbox" name="group" value="${esc(g)}"${params.getAll('group').includes(g) ? ' checked' : ''}> ${esc(gName(g))}</label>`).join('');
     const first = (page - 1) * per + 1, last = Math.min(page * per, filtered.length);
-    const pag = pages > 1 ? `<nav aria-label="Pagination"><ul class="pagination">
-        ${page > 1 ? `<li><a href="${pageLink(page - 1)}" aria-label="Previous page">←</a></li>` : ''}
-        ${Array.from({ length: pages }, (_, i) => i + 1).map(n => `<li><a href="${pageLink(n)}"${n === page ? ' aria-current="page"' : ''} aria-label="Page ${n}">${n}</a></li>`).join('')}
-        ${page < pages ? `<li><a href="${pageLink(page + 1)}" aria-label="Next page">→</a></li>` : ''}
+    const pag = pages > 1 ? `<nav aria-label="${esc(t('Pagination'))}"><ul class="pagination">
+        ${page > 1 ? `<li><a href="${pageLink(page - 1)}" aria-label="${esc(t('Previous page'))}">←</a></li>` : ''}
+        ${Array.from({ length: pages }, (_, i) => i + 1).map(n => `<li><a href="${pageLink(n)}"${n === page ? ' aria-current="page"' : ''} aria-label="${esc(t('Page {n}', { n }))}">${n}</a></li>`).join('')}
+        ${page < pages ? `<li><a href="${pageLink(page + 1)}" aria-label="${esc(t('Next page'))}">→</a></li>` : ''}
       </ul></nav>` : '';
 
     return `${crumbs(crumbTrail)}
       <div class="wrap"><h1 style="margin-top:1rem">${esc(title)}</h1></div>
       <div class="wrap shop">
         <aside>
-          <button class="btn ghost sm filters-toggle" aria-expanded="false" aria-controls="filters">Filters</button>
+          <button class="btn ghost sm filters-toggle" aria-expanded="false" aria-controls="filters">${t('Filters')}</button>
           <form class="filters" id="filters" data-base="${esc(base)}">
-            <h2>Categories</h2><ul>${catList}</ul>
-            <h2>Product type</h2>${groupChecks}
-            <h2>Price (€)</h2>
+            <h2>${t('Categories')}</h2><ul>${catList}</ul>
+            <h2>${t('Product type')}</h2>${groupChecks}
+            <h2>${t('Price (€)')}</h2>
             <div class="price-inputs">
-              <label class="sr-only" for="pmin">Minimum price</label><input id="pmin" name="min" type="number" min="0" step="1" placeholder="Min" value="${esc(params.get('min') || '')}">
+              <label class="sr-only" for="pmin">${t('Minimum price')}</label><input id="pmin" name="min" type="number" min="0" step="1" placeholder="${esc(t('Min'))}" value="${esc(params.get('min') || '')}">
               <span>–</span>
-              <label class="sr-only" for="pmax">Maximum price</label><input id="pmax" name="max" type="number" min="0" step="1" placeholder="Max" value="${esc(params.get('max') || '')}">
+              <label class="sr-only" for="pmax">${t('Maximum price')}</label><input id="pmax" name="max" type="number" min="0" step="1" placeholder="${esc(t('Max'))}" value="${esc(params.get('max') || '')}">
             </div>
-            <h2>Pricing</h2>
-            <label class="check"><input type="radio" name="type" value=""${!params.get('type') ? ' checked' : ''}> All</label>
-            <label class="check"><input type="radio" name="type" value="fixed"${params.get('type') === 'fixed' ? ' checked' : ''}> Single price</label>
-            <label class="check"><input type="radio" name="type" value="range"${params.get('type') === 'range' ? ' checked' : ''}> Has options (price range)</label>
+            <h2>${t('Pricing')}</h2>
+            <label class="check"><input type="radio" name="type" value=""${!params.get('type') ? ' checked' : ''}> ${t('All')}</label>
+            <label class="check"><input type="radio" name="type" value="fixed"${params.get('type') === 'fixed' ? ' checked' : ''}> ${t('Single price')}</label>
+            <label class="check"><input type="radio" name="type" value="range"${params.get('type') === 'range' ? ' checked' : ''}> ${t('Has options (price range)')}</label>
             ${params.get('q') ? `<input type="hidden" name="q" value="${esc(params.get('q'))}">` : ''}
-            <button class="btn sm" type="submit">Apply filters</button>
-            <a class="btn ghost sm" href="${base}${params.get('q') ? '?q=' + encodeURIComponent(params.get('q')) : ''}" style="margin-top:.5rem;width:100%">Clear</a>
+            <button class="btn sm" type="submit">${t('Apply filters')}</button>
+            <a class="btn ghost sm" href="${base}${params.get('q') ? '?q=' + encodeURIComponent(params.get('q')) : ''}" style="margin-top:.5rem;width:100%">${t('Clear')}</a>
           </form>
         </aside>
         <section aria-labelledby="results-label">
           <div class="toolbar">
-            <p class="result-count" id="results-label">${filtered.length ? `Showing ${first}–${last} of ${filtered.length} result${filtered.length === 1 ? '' : 's'}` : 'No products match'}</p>
+            <p class="result-count" id="results-label">${filtered.length ? t('Showing {first}–{last} of {n} results', { first, last, n: filtered.length }) : t('No products match')}</p>
             <div class="controls">
-              <label>Sort <select data-param="sort">
-                <option value="default"${sel('sort', '')}${sel('sort', 'default')}>Default</option>
-                <option value="name"${sel('sort', 'name')}>Name A–Z</option>
-                <option value="price-asc"${sel('sort', 'price-asc')}>Price: low to high</option>
-                <option value="price-desc"${sel('sort', 'price-desc')}>Price: high to low</option>
+              <label>${t('Sort')} <select data-param="sort">
+                <option value="default"${sel('sort', '')}${sel('sort', 'default')}>${t('Default')}</option>
+                <option value="name"${sel('sort', 'name')}>${t('Name A–Z')}</option>
+                <option value="price-asc"${sel('sort', 'price-asc')}>${t('Price: low to high')}</option>
+                <option value="price-desc"${sel('sort', 'price-desc')}>${t('Price: high to low')}</option>
               </select></label>
-              <label>Show <select data-param="per">${STORE.perPageOptions.map(n => `<option value="${n}"${n === per ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-              <div class="view-toggle" role="group" aria-label="Layout">
-                <button data-href="${withP('view', null)}" aria-pressed="${view === 'grid'}">Grid</button>
-                <button data-href="${withP('view', 'list')}" aria-pressed="${view === 'list'}">List</button>
+              <label>${t('Show')} <select data-param="per">${STORE.perPageOptions.map(n => `<option value="${n}"${n === per ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+              <div class="view-toggle" role="group" aria-label="${esc(t('Layout'))}">
+                <button data-href="${withP('view', null)}" aria-pressed="${view === 'grid'}">${t('Grid')}</button>
+                <button data-href="${withP('view', 'list')}" aria-pressed="${view === 'list'}">${t('List')}</button>
               </div>
             </div>
           </div>
-          ${shown.length ? `<ul class="grid ${view}">${shown.map(card).join('')}</ul>` : `<div class="empty"><p>No products match these filters.</p><a class="btn" href="${base}">Clear filters</a></div>`}
+          ${shown.length ? `<ul class="grid ${view}">${shown.map(card).join('')}</ul>` : `<div class="empty"><p>${t('No products match these filters.')}</p><a class="btn" href="${base}">${t('Clear filters')}</a></div>`}
           ${pag}
         </section>
       </div>`;
@@ -246,27 +330,23 @@
   function viewProduct(slug) {
     const p = bySlug[slug];
     if (!p) return viewNotFound();
-    document.title = `${p.name} – ${STORE.name}`;
     const primary = p.categories.find(c => c !== 'Accessories') || p.categories[0];
     const related = products.filter(x => x.id !== p.id && (x.group === p.group || x.categories.includes(primary))).slice(0, 4);
-    const inWish = state.wishlist.includes(p.id), inCmp = state.compare.includes(p.id);
-    const os = opts(p);
-    const qtyBox = `<div class="qty"><button type="button" data-step="-1" aria-label="Decrease quantity">−</button><label class="sr-only" for="qty">Quantity</label><input id="qty" type="number" min="1" max="99" value="1" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase quantity">+</button></div>`;
+    const os = opts(p), on = tOpt(p.optionName);
+    const qtyBox = `<div class="qty"><button type="button" data-step="-1" aria-label="${esc(t('Decrease quantity'))}">−</button><label class="sr-only" for="qty">${t('Quantity')}</label><input id="qty" type="number" min="1" max="99" value="1" inputmode="numeric"><button type="button" data-step="1" aria-label="${esc(t('Increase quantity'))}">+</button></div>`;
     const buy = os.length > 1
-      ? `<div class="opt-pick"><label for="opt">${esc(p.optionName)}</label>
+      ? `<div class="opt-pick"><label for="opt">${esc(on.Option)}</label>
            <select id="opt" data-opt-select>${os.map(o => `<option value="${o.key}">${esc(o.label)} – ${money(o.price)}</option>`).join('')}</select>
-           <p class="opt-price">Price: <b id="opt-price">${money(os[0].price)}</b></p></div>
-         <div class="buy">${qtyBox}<button class="btn" data-add="${p.id}" data-qty-from="qty" data-opt-from="opt">Add to cart</button>`
+           <p class="opt-price">${t('Price')}: <b id="opt-price">${money(os[0].price)}</b></p></div>
+         <div class="buy">${qtyBox}<button class="btn" data-add="${p.id}" data-qty-from="qty" data-opt-from="opt">${t('Add to cart')}</button>`
       : os.length === 1
-      ? `<p class="opt-one">${esc(p.optionName)}: <b>${esc(os[0].label)}</b></p>
-         <div class="buy">${qtyBox}<button class="btn" data-add="${p.id}" data-qty-from="qty" data-opt="${os[0].key}">Add to cart</button>`
+      ? `<p class="opt-one">${esc(on.Option)}: <b>${esc(os[0].label)}</b></p>
+         <div class="buy">${qtyBox}<button class="btn" data-add="${p.id}" data-qty-from="qty" data-opt="${os[0].key}">${t('Add to cart')}</button>`
       : p.isRange
-      ? `<p class="notice">This product comes in several options priced from ${money(p.min)} to ${money(p.max)}. Online ordering for this product is coming soon; please <a href="/contact">contact us</a> to order.</p>
-         <div class="buy"><a class="btn" href="/contact">Contact us to order</a>`
-      : `<div class="buy">
-           <div class="qty"><button type="button" data-step="-1" aria-label="Decrease quantity">−</button><label class="sr-only" for="qty">Quantity</label><input id="qty" type="number" min="1" max="99" value="1" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase quantity">+</button></div>
-           <button class="btn" data-add="${p.id}" data-qty-from="qty">Add to cart</button>`;
-    return `${crumbs([['Home', '/'], ['Shop', '/shop'], [primary, '/product-category/' + catSlug(primary)], [p.name]])}
+      ? `<p class="notice">${t('This product comes in several options priced from {min} to {max}. Online ordering for this product is coming soon; please <a href="/contact">contact us</a> to order.', { min: money(p.min), max: money(p.max) })}</p>
+         <div class="buy"><a class="btn" href="/contact">${t('Contact us to order')}</a>`
+      : `<div class="buy">${qtyBox}<button class="btn" data-add="${p.id}" data-qty-from="qty">${t('Add to cart')}</button>`;
+    return `${crumbs([HOME(), [t('Shop'), '/shop'], [cName(primary), '/product-category/' + catSlug(primary)], [p.name]])}
       <div class="wrap product">
         <div>${gallery(p)}</div>
         <div>
@@ -274,95 +354,93 @@
           ${priceHTML(p)}
           ${p.short ? `<p class="short-desc">${esc(p.short)}</p>` : ''}
           ${buy}
-            <button class="toggle-btn wish" data-wish="${p.id}" aria-pressed="${inWish}" aria-label="Wishlist: ${esc(p.name)}">${wishIcon}</button>
-            <button class="toggle-btn" data-cmp="${p.id}" aria-pressed="${inCmp}" aria-label="Compare: ${esc(p.name)}">${cmpIcon}</button>
+            ${toggles(p)}
           </div>
-          ${FREE ? '<ul class="usps"><li>Free delivery to all EU countries</li><li>Pay by card or bank transfer</li><li>14-day right of withdrawal</li></ul>' : ''}
+          ${FREE ? `<ul class="usps"><li>${t('Free delivery to all EU countries')}</li><li>${t('Pay by card or bank transfer')}</li><li>${t('14-day right of withdrawal')}</li></ul>` : ''}
           <ul class="meta">
-            <li><b>Product type</b><span>${esc(p.group)}</span></li>
-            <li><b>Categories</b><span>${p.categories.map(c => `<a href="/product-category/${catSlug(c)}">${esc(c)}</a>`).join(', ')}</span></li>
-            <li><b>Price</b><span>${esc(p.priceLabel)}${p.isRange ? ` (depends on ${esc((p.optionName || 'option').toLowerCase())})` : ''}</span></li>
+            <li><b>${t('Product type')}</b><span>${esc(gName(p.group))}</span></li>
+            <li><b>${t('Categories')}</b><span>${p.categories.map(c => `<a href="/product-category/${catSlug(c)}">${esc(cName(c))}</a>`).join(', ')}</span></li>
+            <li><b>${t('Price')}</b><span>${p.isRange ? `${money(p.min)} – ${money(p.max)} (${t('depends on {option}', on)})` : money(p.min)}</span></li>
           </ul>
           <div class="accordion">
-            <h3><button aria-expanded="true" aria-controls="acc-desc" id="acc-desc-btn">Description</button></h3>
-            <div class="panel desc" id="acc-desc" role="region" aria-labelledby="acc-desc-btn">${p.description /* cleaned to safe tags when the catalogue is built */ || `<p>${esc(p.name)} – ${esc(p.group.toLowerCase())}. For details about this product, please <a href="/contact">contact us</a>.</p>`}</div>
-            <h3><button aria-expanded="false" aria-controls="acc-info" id="acc-info-btn">Additional information</button></h3>
+            <h3><button aria-expanded="true" aria-controls="acc-desc" id="acc-desc-btn">${t('Description')}</button></h3>
+            <div class="panel desc" id="acc-desc" role="region" aria-labelledby="acc-desc-btn">${p.description /* cleaned to safe tags when the catalogue is built */ || `<p>${esc(p.name)} – ${esc(gName(p.group))}. ${t('For details about this product, please <a href="/contact">contact us</a>.')}</p>`}</div>
+            <h3><button aria-expanded="false" aria-controls="acc-info" id="acc-info-btn">${t('Additional information')}</button></h3>
             <div class="panel" id="acc-info" role="region" aria-labelledby="acc-info-btn" hidden>
-              <p>Prices are in euros (${esc(p.currency)}). ${FREE ? 'Free delivery to all 27 EU countries.' : 'Delivery to EU countries; shipping is calculated at checkout.'} Pay by card or bank transfer. See <a href="/shipping">shipping</a> and <a href="/returns">returns</a>.</p>
+              <p>${t('Prices are in euros and include VAT where applicable.')} ${FREE ? t('Free delivery to all 27 EU countries.') : t('Delivery to EU countries; shipping is calculated at checkout.')} ${t('Pay by card or bank transfer.')} ${t('See <a href="/shipping">shipping</a> and <a href="/returns">returns</a>.')}</p>
             </div>
           </div>
         </div>
       </div>
-      ${related.length ? `<section class="section soft"><div class="wrap"><h2>Related products</h2><ul class="grid">${related.map(card).join('')}</ul></div></section>` : ''}`;
+      ${related.length ? `<section class="section soft"><div class="wrap"><h2>${t('Related products')}</h2><ul class="grid">${related.map(card).join('')}</ul></div></section>` : ''}`;
   }
 
   const cartLines = () => state.cart.map(i => {
     const p = byId[i.id], o = optOf(p, i.opt), unit = o ? o.price : p.min;
     return { ...i, p, o, unit, key: lineKey(i.id, i.opt), line: unit * i.qty };
   });
-  const optLine = l => l.o ? `<br><small>${esc(l.p.optionName)}: ${esc(l.o.label)}</small>` : '';
+  const optLine = l => l.o ? `<br><small>${esc(tOpt(l.p.optionName).Option)}: ${esc(l.o.label)}</small>` : '';
   const cartTotal = () => cartLines().reduce((s, l) => s + l.line, 0);
   const cartCount = () => state.cart.reduce((s, i) => s + i.qty, 0);
 
   function viewCart() {
-    document.title = `Cart – ${STORE.name}`;
     const lines = cartLines();
-    if (!lines.length) return `${crumbs([['Home', '/'], ['Cart']])}<div class="wrap empty"><h1>Your cart is empty</h1><a class="btn" href="/shop">Go to shop</a></div>`;
-    return `${crumbs([['Home', '/'], ['Cart']])}
-      <div class="wrap"><h1 style="margin-top:1rem">Cart</h1></div>
+    if (!lines.length) return `${crumbs([HOME(), [t('Cart')]])}<div class="wrap empty"><h1>${t('Your cart is empty')}</h1><a class="btn" href="/shop">${t('Go to shop')}</a></div>`;
+    return `${crumbs([HOME(), [t('Cart')]])}
+      <div class="wrap"><h1 style="margin-top:1rem">${t('Cart')}</h1></div>
       <div class="wrap cart-layout">
         <div class="table-wrap"><table class="cart-table">
-          <thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th><th><span class="sr-only">Remove</span></th></tr></thead>
+          <thead><tr><th>${t('Product')}</th><th>${t('Price')}</th><th>${t('Quantity')}</th><th>${t('Subtotal')}</th><th><span class="sr-only">${t('Remove')}</span></th></tr></thead>
           <tbody>${lines.map(l => `<tr>
             <td class="item"><div class="item-cell"><div class="mini-thumb">${thumb(l.p)}</div><div><a href="/product/${l.p.slug}">${esc(l.p.name)}</a>${optLine(l)}</div></div></td>
             <td>${money(l.unit)}</td>
-            <td><div class="qty"><button type="button" data-cart-step="-1" data-id="${l.key}" aria-label="Decrease quantity of ${esc(l.p.name)}">−</button><label class="sr-only" for="q${l.key}">Quantity of ${esc(l.p.name)}</label><input id="q${l.key}" type="number" min="1" max="99" value="${l.qty}" data-cart-qty="${l.key}"><button type="button" data-cart-step="1" data-id="${l.key}" aria-label="Increase quantity of ${esc(l.p.name)}">+</button></div></td>
+            <td><div class="qty"><button type="button" data-cart-step="-1" data-id="${l.key}" aria-label="${esc(t('Decrease quantity of {name}', { name: l.p.name }))}">−</button><label class="sr-only" for="q${l.key}">${esc(t('Quantity of {name}', { name: l.p.name }))}</label><input id="q${l.key}" type="number" min="1" max="99" value="${l.qty}" data-cart-qty="${l.key}"><button type="button" data-cart-step="1" data-id="${l.key}" aria-label="${esc(t('Increase quantity of {name}', { name: l.p.name }))}">+</button></div></td>
             <td><b>${money(l.line)}</b></td>
-            <td><button class="link-btn" data-remove="${l.key}">Remove<span class="sr-only"> ${esc(l.p.name)}${l.o ? ' ' + esc(l.o.label) : ''}</span></button></td>
+            <td><button class="link-btn" data-remove="${l.key}">${t('Remove')}<span class="sr-only"> ${esc(l.p.name)}${l.o ? ' ' + esc(l.o.label) : ''}</span></button></td>
           </tr>`).join('')}</tbody></table></div>
         <div class="totals">
-          <h2>Cart totals</h2>
-          <div class="row"><span>Subtotal</span><span>${money(cartTotal())}</span></div>
-          <div class="row"><span>Shipping${FREE ? ' (EU)' : ''}</span><span>${shipText}</span></div>
-          <div class="row total"><span>Total</span><span>${money(cartTotal())}</span></div>
-          <a class="btn" href="/checkout">Proceed to checkout</a>
+          <h2>${t('Cart totals')}</h2>
+          <div class="row"><span>${t('Subtotal')}</span><span>${money(cartTotal())}</span></div>
+          <div class="row"><span>${FREE ? t('Shipping (EU)') : t('Shipping')}</span><span>${FREE ? t('Free') : t('Calculated at checkout')}</span></div>
+          <div class="row total"><span>${t('Total')}</span><span>${money(cartTotal())}</span></div>
+          <a class="btn" href="/checkout">${t('Proceed to checkout')}</a>
         </div>
       </div>`;
   }
 
   function viewCheckout() {
-    document.title = `Checkout – ${STORE.name}`;
     const lines = cartLines();
-    if (!lines.length) return `${crumbs([['Home', '/'], ['Cart', '/cart'], ['Checkout']])}<div class="wrap page"><h1>Checkout</h1><p>Your cart is empty. <a href="/shop">Go to shop</a>.</p></div>`;
+    const trail = [HOME(), [t('Cart'), '/cart'], [t('Checkout')]];
+    if (!lines.length) return `${crumbs(trail)}<div class="wrap page"><h1>${t('Checkout')}</h1><p>${t('Your cart is empty.')} <a href="/shop">${t('Go to shop')}</a>.</p></div>`;
     const status = {
       unknown: '',
-      off: `<p class="notice">Online payment isn't available yet. Please <a href="/contact">contact us</a> to place an order.</p>`,
-      test: `<p class="notice"><b>Test mode:</b> payments go to Stripe's test environment. Use a Stripe test card; no real money is taken.</p>`,
+      off: `<p class="notice">${t('Online payment isn\'t available yet. Please <a href="/contact">contact us</a> to place an order.')}</p>`,
+      test: `<p class="notice">${t('<b>Test mode:</b> payments go to Stripe\'s test environment. Use a Stripe test card; no real money is taken.')}</p>`,
       live: '',
     }[checkoutMode] || '';
     const canPay = checkoutMode === 'test' || checkoutMode === 'live';
     const bank = !!(STORE.bankTransfer && STORE.bankTransfer.enabled);
     const method = state.payMethod && ((state.payMethod === 'card' && canPay) || (state.payMethod === 'bank' && bank)) ? state.payMethod : canPay || !bank ? 'card' : 'bank';
-    const choose = bank ? `<fieldset class="pay-methods"><legend>Payment method</legend>
-        <label class="check"><input type="radio" name="paymethod" value="card"${method === 'card' ? ' checked' : ''}${canPay ? '' : ' disabled'}> <span><b>Card and other online payment</b> (Stripe)${canPay ? '' : ' – not available yet'}</span></label>
-        <label class="check"><input type="radio" name="paymethod" value="bank"${method === 'bank' ? ' checked' : ''}> <span><b>Bank transfer</b>: place your order now and pay by transfer. We'll email you our bank details and your payment reference.</span></label>
+    const choose = bank ? `<fieldset class="pay-methods"><legend>${t('Payment method')}</legend>
+        <label class="check"><input type="radio" name="paymethod" value="card"${method === 'card' ? ' checked' : ''}${canPay ? '' : ' disabled'}> <span>${t('<b>Card and other online payment</b> (Stripe)')}${canPay ? '' : ' – ' + t('not available yet')}</span></label>
+        <label class="check"><input type="radio" name="paymethod" value="bank"${method === 'bank' ? ' checked' : ''}> <span>${t('<b>Bank transfer</b>: place your order now and pay by transfer. We\'ll email you our bank details and your payment reference.')}</span></label>
       </fieldset>` : '';
-    return `${crumbs([['Home', '/'], ['Cart', '/cart'], ['Checkout']])}
+    return `${crumbs(trail)}
       <div class="wrap page">
-        <h1>Checkout</h1>
+        <h1>${t('Checkout')}</h1>
         ${method === 'card' ? status : ''}
-        <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>
+        <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>${t('Product')}</th><th>${t('Qty')}</th><th>${t('Subtotal')}</th></tr></thead><tbody>
           ${lines.map(l => `<tr><td>${esc(l.p.name)}${optLine(l)}</td><td>${l.qty}</td><td>${money(l.line)}</td></tr>`).join('')}
-          <tr><td colspan="2">Shipping${FREE ? ' to the EU' : ''}</td><td>${FREE ? 'Free' : 'Calculated on the next page'}</td></tr>
-          <tr><th colspan="2">Subtotal</th><th>${money(cartTotal())}</th></tr></tbody></table></div>
+          <tr><td colspan="2">${FREE ? t('Shipping to the EU') : t('Shipping')}</td><td>${FREE ? t('Free') : t('Calculated on the next page')}</td></tr>
+          <tr><th colspan="2">${t('Subtotal')}</th><th>${money(cartTotal())}</th></tr></tbody></table></div>
         ${choose}
         <div id="pay-card"${method === 'card' ? '' : ' hidden'}>
-        <p class="hint" style="margin-top:1rem">You'll enter your delivery address and pay on Stripe's secure payment page. We deliver to EU countries.
-          By paying you agree to our <a href="/terms">terms and conditions</a>; see also our <a href="/returns">returns policy</a> and <a href="/privacy">privacy policy</a>.</p>
+        <p class="hint" style="margin-top:1rem">${t('You\'ll enter your delivery address and pay on Stripe\'s secure payment page. We deliver to EU countries.')}
+          ${t('By paying you agree to our <a href="/terms">terms and conditions</a>; see also our <a href="/returns">returns policy</a> and <a href="/privacy">privacy policy</a>.')}</p>
         <p id="checkout-error" class="notice err" role="alert" hidden></p>
         <div class="buy">
-          <a class="btn ghost" href="/cart">Back to cart</a>
-          <button class="btn" id="pay-btn" type="button"${canPay ? '' : ' disabled'}>Continue to secure payment</button>
+          <a class="btn ghost" href="/cart">${t('Back to cart')}</a>
+          <button class="btn" id="pay-btn" type="button"${canPay ? '' : ' disabled'}>${t('Continue to secure payment')}</button>
         </div>
         </div>
         ${bank ? bankForm(method === 'bank') : ''}
@@ -370,105 +448,107 @@
   }
 
   const EU = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
-  const countryName = (() => { try { const d = new Intl.DisplayNames(['en'], { type: 'region' }); return c => d.of(c); } catch { return c => c; } })();
+  const countryName = (() => { try { const d = new Intl.DisplayNames([LANG], { type: 'region' }); return c => d.of(c); } catch { return c => c; } })();
   function bankForm(show) {
     const f = (id, label, attrs = '', full = false) => `<div class="field${full ? ' full' : ''}"><label for="bt-${id}">${label}</label><input id="bt-${id}" name="${id}" ${attrs}></div>`;
-    const countries = EU.map(c => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
+    const optional = ` <small>(${t('optional')})</small>`;
+    const countries = EU.map(c => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1], LANG));
+    const days = +STORE.bankTransfer.paymentDays;
     return `<form id="bank-form" class="bank-form" novalidate${show ? '' : ' hidden'}>
-      <h2>Your details</h2>
+      <h2>${t('Your details')}</h2>
       <div class="fields">
-        ${f('name', 'Full name', 'required autocomplete="name" maxlength="100"', true)}
-        ${f('email', 'Email', 'type="email" required autocomplete="email" maxlength="200"')}
-        ${f('phone', 'Phone <small>(optional)</small>', 'type="tel" autocomplete="tel" maxlength="40"')}
+        ${f('name', t('Full name'), 'required autocomplete="name" maxlength="100"', true)}
+        ${f('email', t('Email'), 'type="email" required autocomplete="email" maxlength="200"')}
+        ${f('phone', t('Phone') + optional, 'type="tel" autocomplete="tel" maxlength="40"')}
       </div>
-      <h2>Delivery address</h2>
+      <h2>${t('Delivery address')}</h2>
       <div class="fields">
-        ${f('line1', 'Street and house number', 'required autocomplete="address-line1" maxlength="200"', true)}
-        ${f('line2', 'Apartment, building, etc. <small>(optional)</small>', 'autocomplete="address-line2" maxlength="200"', true)}
-        ${f('postal_code', 'Postcode', 'required autocomplete="postal-code" maxlength="20"')}
-        ${f('city', 'Town or city', 'required autocomplete="address-level2" maxlength="100"')}
-        <div class="field full"><label for="bt-country">Country</label><select id="bt-country" name="country" required autocomplete="country">
-          <option value="">Choose a country</option>${countries.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div>
-        <div class="field full"><label for="bt-note">Note for your order <small>(optional)</small></label><textarea id="bt-note" name="note" rows="3" maxlength="1000"></textarea></div>
+        ${f('line1', t('Street and house number'), 'required autocomplete="address-line1" maxlength="200"', true)}
+        ${f('line2', t('Apartment, building, etc.') + optional, 'autocomplete="address-line2" maxlength="200"', true)}
+        ${f('postal_code', t('Postcode'), 'required autocomplete="postal-code" maxlength="20"')}
+        ${f('city', t('Town or city'), 'required autocomplete="address-level2" maxlength="100"')}
+        <div class="field full"><label for="bt-country">${t('Country')}</label><select id="bt-country" name="country" required autocomplete="country">
+          <option value="">${t('Choose a country')}</option>${countries.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div>
+        <div class="field full"><label for="bt-note">${t('Note for your order')}${optional}</label><textarea id="bt-note" name="note" rows="3" maxlength="1000"></textarea></div>
       </div>
       <div class="hp" aria-hidden="true"><label for="bt-website">Leave this empty</label><input id="bt-website" name="website" tabindex="-1" autocomplete="off"></div>
-      <p class="hint">After you place the order we'll email you our bank details and your payment reference.${STORE.bankTransfer.paymentDays ? ` Please pay within ${+STORE.bankTransfer.paymentDays} days.` : ''} We send your order once the payment has arrived.${FREE ? ' Delivery is free.' : ' Any delivery costs will be confirmed in that email.'}</p>
-      <label class="check terms"><input type="checkbox" name="terms" required> <span>I have read and agree to the <a href="/terms">terms and conditions</a> and the <a href="/returns">returns policy</a>. See our <a href="/privacy">privacy policy</a> for how we use your details.</span></label>
+      <p class="hint">${t('After you place the order we\'ll email you our bank details and your payment reference.')}${days ? ' ' + t('Please pay within {n} days.', { n: days }) : ''} ${t('We send your order once the payment has arrived.')}${FREE ? ' ' + t('Delivery is free.') : ' ' + t('Any delivery costs will be confirmed in that email.')}</p>
+      <label class="check terms"><input type="checkbox" name="terms" required> <span>${t('I have read and agree to the <a href="/terms">terms and conditions</a> and the <a href="/returns">returns policy</a>. See our <a href="/privacy">privacy policy</a> for how we use your details.')}</span></label>
       <p id="bank-error" class="notice err" role="alert" hidden></p>
       <div class="buy">
-        <a class="btn ghost" href="/cart">Back to cart</a>
-        <button class="btn" type="submit" id="bank-btn">Place order with obligation to pay</button>
+        <a class="btn ghost" href="/cart">${t('Back to cart')}</a>
+        <button class="btn" type="submit" id="bank-btn">${t('Place order with obligation to pay')}</button>
       </div>
     </form>`;
   }
+  const RELOAD = () => ' ' + t('Reload the page to get the latest products and prices.');
   async function placeBankOrder(form) {
     const err = document.getElementById('bank-error'), btn = document.getElementById('bank-btn');
     const v = n => (form.elements[n] && form.elements[n].value || '').trim();
     const missing = [...form.querySelectorAll('[required]')].filter(el => el.type === 'checkbox' ? !el.checked : !el.value.trim());
     if (missing.length || (v('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')))) {
-      err.textContent = missing.some(el => el.type === 'checkbox') && missing.length === 1 ? 'Please agree to the terms and conditions to place your order.' : 'Please fill in the highlighted fields.';
+      err.textContent = missing.some(el => el.type === 'checkbox') && missing.length === 1 ? t('Please agree to the terms and conditions to place your order.') : t('Please fill in the highlighted fields.');
       form.querySelectorAll('[required]').forEach(el => el.setAttribute('aria-invalid', String(missing.includes(el) || (el.name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value.trim())))));
       err.hidden = false; (missing[0] || form.elements.email).focus(); return;
     }
-    btn.disabled = true; btn.textContent = 'Placing your order…'; err.hidden = true;
+    btn.disabled = true; btn.textContent = t('Placing your order…'); err.hidden = true;
     try {
       const res = await fetch('/api/bank-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
         items: state.cart.map(i => ({ slug: byId[i.id].slug, option: i.opt || undefined, qty: i.qty })), expectedTotal: Math.round(cartTotal() * 100),
         customer: { name: v('name'), email: v('email'), phone: v('phone') },
         address: { line1: v('line1'), line2: v('line2'), postal_code: v('postal_code'), city: v('city'), country: v('country') },
-        note: v('note'), website: v('website'), terms: form.elements.terms.checked,
+        note: v('note'), website: v('website'), terms: form.elements.terms.checked, lang: LANG,
       }) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.ref) throw Object.assign(new Error(d.error || "We couldn't place your order. Please try again."), { refresh: d.refresh });
+      if (!res.ok || !d.ref) throw Object.assign(new Error(errText(d, t("We couldn't place your order. Please try again."))), { refresh: d.refresh });
       try { sessionStorage.setItem('last_bank_order', JSON.stringify(d)); } catch { /* private mode */ }
       state.lastBankOrder = d; state.cart = []; save('cart'); renderDrawer();
       navigate('/order-received');
     } catch (e) {
-      err.textContent = e.message + (e.refresh ? ' Reload the page to get the latest products and prices.' : '');
-      err.hidden = false; btn.disabled = false; btn.textContent = 'Place order with obligation to pay';
+      err.textContent = e.message + (e.refresh ? RELOAD() : '');
+      err.hidden = false; btn.disabled = false; btn.textContent = t('Place order with obligation to pay');
     }
   }
   function viewOrderReceived() {
-    document.title = `Order received – ${STORE.name}`;
     let d = state.lastBankOrder;
+    const trail = [HOME(), [t('Order received')]];
     if (!d) try { d = JSON.parse(sessionStorage.getItem('last_bank_order') || 'null'); } catch { d = null; }
-    if (!d) return `${crumbs([['Home', '/'], ['Order received']])}<div class="wrap page"><h1>Order received</h1><p>We couldn't find your order details on this device. Your confirmation and our bank details are sent by email. Questions? <a href="/contact">Contact us</a>.</p></div>`;
-    const bt = STORE.bankTransfer || {};
-    const details = bt.iban ? `<div class="bank-details"><h2>Pay by bank transfer</h2><table><tbody>
-        ${bt.accountName ? `<tr><th>Account holder</th><td>${esc(bt.accountName)}</td></tr>` : ''}
+    if (!d) return `${crumbs(trail)}<div class="wrap page"><h1>${t('Order received')}</h1><p>${t('We couldn\'t find your order details on this device. Your confirmation and our bank details are sent by email. Questions? <a href="/contact">Contact us</a>.')}</p></div>`;
+    const bt = STORE.bankTransfer || {}, days = +bt.paymentDays;
+    const details = bt.iban ? `<div class="bank-details"><h2>${t('Pay by bank transfer')}</h2><table><tbody>
+        ${bt.accountName ? `<tr><th>${t('Account holder')}</th><td>${esc(bt.accountName)}</td></tr>` : ''}
         <tr><th>IBAN</th><td>${esc(bt.iban)}</td></tr>
-        ${bt.bic ? `<tr><th>BIC</th><td>${esc(bt.bic)}</td></tr>` : ''}${bt.bankName ? `<tr><th>Bank</th><td>${esc(bt.bankName)}</td></tr>` : ''}
-        <tr><th>Amount</th><td>${money(d.total / 100)}</td></tr><tr><th>Payment reference</th><td><b>${esc(d.ref)}</b></td></tr></tbody></table>
-        <p class="hint">Please use the payment reference so we can match your transfer${bt.paymentDays ? `, and pay within ${+bt.paymentDays} days` : ''}.</p></div>`
-      : `<p>We'll email our bank details and your payment reference to <b>${esc(d.email)}</b> shortly. Please use the reference <b>${esc(d.ref)}</b> with your transfer${bt.paymentDays ? ` and pay within ${+bt.paymentDays} days` : ''}.</p>`;
-    return `${crumbs([['Home', '/'], ['Order received']])}<div class="wrap page"><h1>Thank you for your order</h1>
-      <p class="notice ok">Your order <b>${esc(d.ref)}</b> has been received and is awaiting payment by bank transfer. We send it as soon as your payment arrives.</p>
+        ${bt.bic ? `<tr><th>BIC</th><td>${esc(bt.bic)}</td></tr>` : ''}${bt.bankName ? `<tr><th>${t('Bank')}</th><td>${esc(bt.bankName)}</td></tr>` : ''}
+        <tr><th>${t('Amount')}</th><td>${money(d.total / 100)}</td></tr><tr><th>${t('Payment reference')}</th><td><b>${esc(d.ref)}</b></td></tr></tbody></table>
+        <p class="hint">${t('Please use the payment reference so we can match your transfer.')}${days ? ' ' + t('Please pay within {n} days.', { n: days }) : ''}</p></div>`
+      : `<p>${t('We\'ll email our bank details and your payment reference to <b>{email}</b> shortly. Please use the reference <b>{ref}</b> with your transfer.', { email: esc(d.email), ref: esc(d.ref) })}${days ? ' ' + t('Please pay within {n} days.', { n: days }) : ''}</p>`;
+    return `${crumbs(trail)}<div class="wrap page"><h1>${t('Thank you for your order')}</h1>
+      <p class="notice ok">${t('Your order <b>{ref}</b> has been received and is awaiting payment by bank transfer. We send it as soon as your payment arrives.', { ref: esc(d.ref) })}</p>
       ${details}
-      <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>Product</th><th>Qty</th><th>Amount</th></tr></thead><tbody>
+      <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>${t('Product')}</th><th>${t('Qty')}</th><th>${t('Amount')}</th></tr></thead><tbody>
         ${(d.items || []).map(i => `<tr><td>${esc(i.name)}</td><td>${i.quantity}</td><td>${money(i.amount / 100)}</td></tr>`).join('')}
-        <tr><th colspan="2">Total</th><th>${money(d.total / 100)}</th></tr></tbody></table></div>
-      <p style="margin-top:1.5rem"><a class="btn" href="/shop">Continue shopping</a></p></div>`;
+        <tr><th colspan="2">${t('Total')}</th><th>${money(d.total / 100)}</th></tr></tbody></table></div>
+      <p style="margin-top:1.5rem"><a class="btn" href="/shop">${t('Continue shopping')}</a></p></div>`;
   }
 
   async function startPayment(btn) {
     const errEl = document.getElementById('checkout-error');
-    btn.disabled = true; btn.textContent = 'Opening payment page…'; errEl.hidden = true;
+    btn.disabled = true; btn.textContent = t('Opening payment page…'); errEl.hidden = true;
     try {
       const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
         items: state.cart.map(i => ({ slug: byId[i.id].slug, option: i.opt || undefined, qty: i.qty })),
-        expectedTotal: Math.round(cartTotal() * 100),
+        expectedTotal: Math.round(cartTotal() * 100), lang: LANG,
       }) });
       const d = await res.json().catch(() => ({}));
-      if (!res.ok || !d.url) throw Object.assign(new Error(d.error || "We couldn't start the payment. Please try again."), { refresh: d.refresh });
+      if (!res.ok || !d.url) throw Object.assign(new Error(errText(d, t("We couldn't start the payment. Please try again."))), { refresh: d.refresh });
       location.href = d.url; // Stripe's hosted payment page
     } catch (e) {
-      errEl.textContent = e.message + (e.refresh ? ' Reload the page to get the latest products and prices.' : '');
-      errEl.hidden = false; btn.disabled = false; btn.textContent = 'Continue to secure payment';
+      errEl.textContent = e.message + (e.refresh ? RELOAD() : '');
+      errEl.hidden = false; btn.disabled = false; btn.textContent = t('Continue to secure payment');
     }
   }
 
   function viewOrderComplete(params) {
-    document.title = `Thank you – ${STORE.name}`;
     const id = params.get('session_id') || '';
     setTimeout(async () => {
       const box = document.getElementById('order-box'); if (!box) return;
@@ -477,80 +557,81 @@
         if (!r.ok) throw new Error(d.error);
         if (d.paid) { state.cart = []; save('cart'); renderDrawer(); }
         box.innerHTML = d.paid
-          ? `<p class="notice ok">Thank you! Your payment was received${d.email ? ` and a confirmation is on its way to <b>${esc(d.email)}</b>` : ''}.</p>
+          ? `<p class="notice ok">${d.email ? t('Thank you! Your payment was received and a confirmation is on its way to <b>{email}</b>.', { email: esc(d.email) }) : t('Thank you! Your payment was received.')}</p>
              <div class="table-wrap"><table><tbody>${d.items.map(i => `<tr><td>${esc(i.name)}</td><td>× ${i.quantity}</td></tr>`).join('')}
-             <tr><th>Total paid</th><th>${money(d.total / 100)}</th></tr></tbody></table></div>`
-          : `<p class="notice">Your payment is being processed (status: ${esc(d.status)}). You'll receive an email once it's confirmed.</p>`;
-      } catch { box.innerHTML = `<p class="notice">We couldn't load your order details. If you completed payment you'll receive a confirmation email; otherwise <a href="/contact">contact us</a>.</p>`; }
+             <tr><th>${t('Total paid')}</th><th>${money(d.total / 100)}</th></tr></tbody></table></div>`
+          : `<p class="notice">${t('Your payment is being processed (status: {status}). You\'ll receive an email once it\'s confirmed.', { status: esc(d.status) })}</p>`;
+      } catch { box.innerHTML = `<p class="notice">${t('We couldn\'t load your order details. If you completed payment you\'ll receive a confirmation email; otherwise <a href="/contact">contact us</a>.')}</p>`; }
     }, 0);
-    return `${crumbs([['Home', '/'], ['Order complete']])}<div class="wrap page"><h1>Order complete</h1><div id="order-box"><p>Loading your order…</p></div>
-      <p style="margin-top:1.5rem"><a class="btn" href="/shop">Continue shopping</a></p></div>`;
+    return `${crumbs([HOME(), [t('Order complete')]])}<div class="wrap page"><h1>${t('Order complete')}</h1><div id="order-box"><p>${t('Loading your order…')}</p></div>
+      <p style="margin-top:1.5rem"><a class="btn" href="/shop">${t('Continue shopping')}</a></p></div>`;
   }
 
   function viewWishlist() {
-    document.title = `Wishlist – ${STORE.name}`;
     const list = state.wishlist.map(id => byId[id]);
-    return `${crumbs([['Home', '/'], ['Wishlist']])}<div class="wrap" style="padding:1rem 16px 3rem"><h1>Wishlist</h1>
-      ${list.length ? `<ul class="grid">${list.map(card).join('')}</ul>` : '<div class="empty"><p>No products in your wishlist yet.</p><a class="btn" href="/shop">Go to shop</a></div>'}</div>`;
+    return `${crumbs([HOME(), [t('Wishlist')]])}<div class="wrap" style="padding:1rem 16px 3rem"><h1>${t('Wishlist')}</h1>
+      ${list.length ? `<ul class="grid">${list.map(card).join('')}</ul>` : `<div class="empty"><p>${t('No products in your wishlist yet.')}</p><a class="btn" href="/shop">${t('Go to shop')}</a></div>`}</div>`;
   }
 
   function viewCompare() {
-    document.title = `Compare – ${STORE.name}`;
     const list = state.compare.map(id => byId[id]);
-    if (!list.length) return `${crumbs([['Home', '/'], ['Compare']])}<div class="wrap empty"><h1>Compare</h1><p>No products selected for comparison.</p><a class="btn" href="/shop">Go to shop</a></div>`;
+    const trail = [HOME(), [t('Compare')]];
+    if (!list.length) return `${crumbs(trail)}<div class="wrap empty"><h1>${t('Compare')}</h1><p>${t('No products selected for comparison.')}</p><a class="btn" href="/shop">${t('Go to shop')}</a></div>`;
     const row = (label, fn) => `<tr><th scope="row">${label}</th>${list.map(p => `<td>${fn(p)}</td>`).join('')}</tr>`;
-    return `${crumbs([['Home', '/'], ['Compare']])}<div class="wrap" style="padding:1rem 16px 3rem"><h1>Compare</h1>
+    return `${crumbs(trail)}<div class="wrap" style="padding:1rem 16px 3rem"><h1>${t('Compare')}</h1>
       <div class="table-wrap"><table>
-        <thead><tr><th scope="col"><span class="sr-only">Attribute</span></th>${list.map(p => `<th scope="col"><a href="/product/${p.slug}">${esc(p.name)}</a></th>`).join('')}</tr></thead>
+        <thead><tr><th scope="col"><span class="sr-only">${t('Attribute')}</span></th>${list.map(p => `<th scope="col"><a href="/product/${p.slug}">${esc(p.name)}</a></th>`).join('')}</tr></thead>
         <tbody>
-          ${row('Price', priceHTML)}
-          ${row('Product type', p => esc(p.group))}
-          ${row('Categories', p => esc(p.categories.join(', ')))}
-          ${row('Options', p => opts(p).length > 1 ? `${opts(p).length} ${esc(p.optionName.toLowerCase())}s` : p.isRange ? 'Yes (price varies)' : 'No')}
-          ${row('', p => `<button class="link-btn" data-cmp="${p.id}" aria-pressed="true">Remove<span class="sr-only"> ${esc(p.name)}</span></button>`)}
+          ${row(t('Price'), priceHTML)}
+          ${row(t('Product type'), p => esc(gName(p.group)))}
+          ${row(t('Categories'), p => esc(p.categories.map(cName).join(', ')))}
+          ${row(t('Options'), p => opts(p).length > 1 ? `${esc(tOpt(p.optionName).Option)}: ${t('{n} options', { n: opts(p).length })}` : p.isRange ? t('Yes (price varies)') : t('No'))}
+          ${row('', p => `<button class="link-btn" data-cmp="${p.id}" aria-pressed="true">${t('Remove')}<span class="sr-only"> ${esc(p.name)}</span></button>`)}
         </tbody></table></div></div>`;
   }
 
   function viewSimple(title, body) {
-    document.title = `${title} – ${STORE.name}`;
-    return `${crumbs([['Home', '/'], [title]])}<div class="wrap page"><h1>${esc(title)}</h1>${body}</div>`;
+    return `${crumbs([HOME(), [title]])}<div class="wrap page"><h1>${esc(title)}</h1>${body}</div>`;
   }
-  // Information and legal pages. Their text lives in js/pages.js; business details in js/config.js.
+  // Information and legal pages. Their text lives in js/pages.js (English) and js/i18n/<code>.js; business details in js/config.js.
   const PAGE_TITLES = { about: 'About', contact: 'Contact', terms: 'Terms and conditions', returns: 'Returns and right of withdrawal',
     shipping: 'Shipping and delivery', privacy: 'Privacy policy', imprint: 'Legal notice' };
+  function pageHTML(key) {
+    const raw = (I18N.pages || {})[key] || (window.STORE_PAGES || {})[key];
+    return raw && window.fillStorePage ? window.fillStorePage(raw, STORE, { lang: LANG, fb: I18N.fill }) : (raw || '');
+  }
   function businessBlock() {
     const b = STORE.business || {};
     const rows = [['Business name', b.legalName], ['Address', b.address], ['Email', b.email && `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>`],
       ['Phone', b.phone], ['VAT number', b.vatNumber], ['Company registration', b.registration]]
-      .filter(r => r[1]).map(([k, v]) => `<li><b>${k}</b><span>${k === 'Email' ? v : esc(v)}</span></li>`).join('');
+      .filter(r => r[1]).map(([k, v]) => `<li><b>${t(k)}</b><span>${k === 'Email' ? v : esc(v)}</span></li>`).join('');
     return rows ? `<ul class="meta">${rows}</ul>` : '';
   }
   function viewInfoPage(key) {
-    const raw = (window.STORE_PAGES || {})[key];
-    const body = raw && window.fillStorePage ? window.fillStorePage(raw, STORE) : raw;
+    const body = pageHTML(key);
     const extra = key === 'contact' ? businessBlock() : '';
-    return viewSimple(PAGE_TITLES[key], body || extra
-      ? `${extra}${body || ''}`
-      : `<p>This page is being prepared. For any questions please <a href="/contact">contact us</a>.</p>`);
+    return viewSimple(t(PAGE_TITLES[key]), body || extra
+      ? `${extra}${body}`
+      : `<p>${t('This page is being prepared. For any questions please <a href="/contact">contact us</a>.')}</p>`);
   }
   function viewNotFound() {
-    document.title = `Page not found – ${STORE.name}`;
-    return `<div class="wrap empty"><h1>Page not found</h1><a class="btn" href="/">Back to home</a></div>`;
+    return `<div class="wrap empty"><h1>${t('Page not found')}</h1><a class="btn" href="/">${t('Back to home')}</a></div>`;
   }
 
   // ---------- router ----------
+  const SIMPLE_TITLES = { cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', 'order-complete': 'Order complete', 'order-received': 'Order received' };
   function render() {
     const { parts, params } = parseHash();
     let html;
     const [a, b] = parts;
     if (!a) html = viewHome();
-    else if (a === 'shop') html = viewShop('/shop', 'Shop', products, params, [['Home', '/'], ['Shop']]);
+    else if (a === 'shop') html = viewShop('/shop', t('Shop'), products, params, [HOME(), [t('Shop')]]);
     else if (a === 'search') {
       const q = params.get('q') || '';
-      html = viewShop('/search', q ? `Search results for “${q}”` : 'Search', products, params, [['Home', '/'], ['Search']]);
+      html = viewShop('/search', q ? t('Search results for “{q}”', { q }) : t('Search'), products, params, [HOME(), [t('Search')]]);
     } else if (a === 'product-category' && b) {
       const c = categories.find(x => x.slug === b);
-      html = c ? viewShop('/product-category/' + b, c.name, products.filter(p => p.categories.includes(c.name)), params, [['Home', '/'], ['Shop', '/shop'], [c.name]]) : viewNotFound();
+      html = c ? viewShop('/product-category/' + b, cName(c.name), products.filter(p => p.categories.includes(c.name)), params, [HOME(), [t('Shop'), '/shop'], [cName(c.name)]]) : viewNotFound();
     } else if (a === 'product' && b) html = viewProduct(b);
     else if (a === 'cart') html = viewCart();
     else if (a === 'checkout') html = viewCheckout();
@@ -561,13 +642,18 @@
     else if (PAGE_TITLES[a]) html = viewInfoPage(a);
     else html = viewNotFound();
     main.innerHTML = html;
-    setHead(headFor(a, b, params));
+    const head = headFor(a, b);
+    if (SIMPLE_TITLES[a]) head.title = `${t(SIMPLE_TITLES[a])} – ${STORE.name}`;
+    else if (a === 'search') head.title = `${t('Search')} – ${STORE.name}`;
+    setHead(head);
     document.getElementById('search-input').value = a === 'search' ? (params.get('q') || '') : '';
+    const here = L('/' + parts.join('/'));
     document.querySelectorAll('.site-nav a').forEach(l => {
-      const h = l.getAttribute('href');
-      l.toggleAttribute('aria-current', h === '/' + parts.join('/') || (h === '/' && !a));
-      if (l.hasAttribute('aria-current')) l.setAttribute('aria-current', 'page');
+      const on = l.getAttribute('href') === here;
+      l.toggleAttribute('aria-current', on);
+      if (on) l.setAttribute('aria-current', 'page');
     });
+    updateLangLinks();
     closeMenus();
     if (render.ran) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
     render.ran = true;
@@ -588,12 +674,12 @@
     if (!qty || qty < 1) state.cart = state.cart.filter(i => i !== line); else line.qty = Math.min(99, qty);
     save('cart'); renderDrawer(); if (parseHash().parts[0] === 'cart') rerenderKeepFocus();
   }
-  function toggleList(k, id, label) {
+  function toggleList(k, id) {
     const has = state[k].includes(id);
     state[k] = has ? state[k].filter(x => x !== id) : [...state[k], id];
     save(k);
     document.querySelectorAll(`[data-${k === 'wishlist' ? 'wish' : 'cmp'}="${id}"]`).forEach(b => b.setAttribute('aria-pressed', String(!has)));
-    toast(`${has ? 'Removed from' : 'Added to'} ${label}`);
+    toast(t({ wishlist: has ? 'Removed from wishlist' : 'Added to wishlist', compare: has ? 'Removed from compare' : 'Added to compare' }[k]));
     const page = parseHash().parts[0];
     if ((page === 'wishlist' && k === 'wishlist') || (page === 'compare' && k === 'compare')) rerenderKeepFocus();
   }
@@ -605,7 +691,7 @@
   function updateBadges() {
     const counts = { cart: cartCount(), wishlist: state.wishlist.length, compare: state.compare.length };
     document.querySelectorAll('[data-count]').forEach(b => { const n = counts[b.dataset.count]; b.textContent = n; b.dataset.zero = String(n === 0); });
-    document.getElementById('cart-open').setAttribute('aria-label', `Open cart, ${counts.cart} item${counts.cart === 1 ? '' : 's'}`);
+    document.getElementById('cart-open').setAttribute('aria-label', t('Open cart, {n} items', { n: counts.cart }));
   }
 
   // ---------- drawer ----------
@@ -618,13 +704,13 @@
       <ul class="drawer-items">${lines.map(l => `<li>
         <div class="mini-thumb">${thumb(l.p)}</div>
         <div class="info"><a href="/product/${l.p.slug}">${esc(l.p.name)}</a>${optLine(l)}<br>${l.qty} × ${money(l.unit)}</div>
-        <button class="icon-btn" data-remove="${l.key}" aria-label="Remove ${esc(l.p.name)}${l.o ? ' ' + esc(l.o.label) : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button class="icon-btn" data-remove="${l.key}" aria-label="${esc(t('Remove {name}', { name: l.p.name + (l.o ? ' ' + l.o.label : '') }))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </li>`).join('')}</ul>
       <div class="drawer-foot">
-        <div class="totals" style="border:0;padding:0"><div class="row total"><span>Subtotal</span><span>${money(cartTotal())}</span></div></div>
-        <a class="btn ghost" href="/cart">View cart</a>
-        <a class="btn" href="/checkout">Checkout</a>
-      </div>` : '<div class="empty"><p>Your cart is empty.</p><a class="btn" href="/shop">Go to shop</a></div>';
+        <div class="totals" style="border:0;padding:0"><div class="row total"><span>${t('Subtotal')}</span><span>${money(cartTotal())}</span></div></div>
+        <a class="btn ghost" href="/cart">${t('View cart')}</a>
+        <a class="btn" href="/checkout">${t('Checkout')}</a>
+      </div>` : `<div class="empty"><p>${t('Your cart is empty.')}</p><a class="btn" href="/shop">${t('Go to shop')}</a></div>`;
   }
   function openDrawer() {
     drawer.classList.add('open'); drawer.setAttribute('aria-hidden', 'false'); backdrop.hidden = false;
@@ -641,60 +727,78 @@
   const menuBtn = document.querySelector('.menu-toggle');
   const subLi = document.querySelector('.has-sub');
   const subBtn = document.querySelector('.sub-toggle');
+  const langBtn = document.getElementById('lang-btn');
+  const langList = document.getElementById('lang-list');
+  const setLang = o => { if (!langBtn) return; langList.hidden = !o; langBtn.setAttribute('aria-expanded', String(o)); };
   function closeMenus() {
-    nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', 'Open menu');
+    nav.classList.remove('open'); menuBtn.setAttribute('aria-expanded', 'false'); menuBtn.setAttribute('aria-label', t('Open menu'));
     subLi.classList.remove('open'); subBtn.setAttribute('aria-expanded', 'false');
+    setLang(false);
+  }
+  // Language menu: each entry links to the same page in that language (a full page load, so the
+  // new language's texts are loaded).
+  function updateLangLinks() {
+    if (!langList) return;
+    const path = '/' + parseHash().parts.map(encodeURIComponent).join('/');
+    langList.querySelectorAll('a[data-lang-link]').forEach(a => {
+      const code = a.dataset.langLink;
+      a.setAttribute('href', (code === 'en' ? '' : '/' + code) + (path === '/' && code !== 'en' ? '' : path) + location.search);
+    });
   }
 
   let toastTimer;
   function toast(msg) {
-    const t = document.querySelector('.toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+    const el = document.querySelector('.toast'); el.textContent = msg; el.classList.add('show');
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
   }
 
   // ---------- events ----------
   document.addEventListener('click', e => {
-    const t = e.target.closest('button, a'); if (!t) return;
-    // Internal links change the page without a full reload. Admin, API and file links load normally.
-    if (t.tagName === 'A') {
-      const href = t.getAttribute('href') || '';
-      if (href.startsWith('/') && !href.startsWith('//') && !/^\/(admin|api|images|css|js)(\/|\.|$)/.test(href) && !t.target && !t.hasAttribute('download')
+    const el = e.target.closest('button, a'); if (!el) return;
+    // Internal links change the page without a full reload. Admin, API, file and language links load normally.
+    if (el.tagName === 'A') {
+      const href = el.getAttribute('href') || '';
+      if (href.startsWith('/') && !href.startsWith('//') && !SKIP.test(href) && !el.hasAttribute('data-lang-link') && !el.target && !el.hasAttribute('download')
         && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0) {
         e.preventDefault(); closeDrawer(); closeMenus(); navigate(href); return;
       }
     }
-    if (t.dataset.add) {
-      const qtyEl = t.dataset.qtyFrom && document.getElementById(t.dataset.qtyFrom);
-      const optEl = t.dataset.optFrom && document.getElementById(t.dataset.optFrom);
-      addToCart(+t.dataset.add, qtyEl ? +qtyEl.value : 1, optEl ? optEl.value : (t.dataset.opt || ''));
-    } else if (t.dataset.wish) toggleList('wishlist', +t.dataset.wish, 'wishlist');
-    else if (t.dataset.cmp) toggleList('compare', +t.dataset.cmp, 'compare');
-    else if (t.dataset.remove) { const k = t.dataset.remove; state.cart = state.cart.filter(i => lineKey(i.id, i.opt) !== k); save('cart'); renderDrawer(); toast('Removed from cart'); if (parseHash().parts[0] === 'cart') rerenderKeepFocus(); }
-    else if (t.dataset.cartStep) { const k = t.dataset.id; const l = state.cart.find(i => lineKey(i.id, i.opt) === k); if (l) setQty(k, l.qty + +t.dataset.cartStep); }
-    else if (t.dataset.step) { const q = document.getElementById('qty'); q.value = Math.max(1, Math.min(99, (+q.value || 1) + +t.dataset.step)); }
-    else if (t.dataset.gallery) {
-      const p = bySlug[parseHash().parts[1]]; const i = +t.dataset.gallery; const main = document.getElementById('gallery-main');
-      if (p && main) {
-        main.src = imgUrl(p.images[i]); main.alt = `${p.name}, image ${i + 1} of ${p.images.length}`;
-        document.querySelectorAll('[data-gallery]').forEach(b => b.setAttribute('aria-pressed', String(b === t)));
+    if (el.dataset.add) {
+      const qtyEl = el.dataset.qtyFrom && document.getElementById(el.dataset.qtyFrom);
+      const optEl = el.dataset.optFrom && document.getElementById(el.dataset.optFrom);
+      addToCart(+el.dataset.add, qtyEl ? +qtyEl.value : 1, optEl ? optEl.value : (el.dataset.opt || ''));
+    } else if (el.dataset.wish) toggleList('wishlist', +el.dataset.wish);
+    else if (el.dataset.cmp) toggleList('compare', +el.dataset.cmp);
+    else if (el.dataset.remove) { const k = el.dataset.remove; state.cart = state.cart.filter(i => lineKey(i.id, i.opt) !== k); save('cart'); renderDrawer(); toast(t('Removed from cart')); if (parseHash().parts[0] === 'cart') rerenderKeepFocus(); }
+    else if (el.dataset.cartStep) { const k = el.dataset.id; const l = state.cart.find(i => lineKey(i.id, i.opt) === k); if (l) setQty(k, l.qty + +el.dataset.cartStep); }
+    else if (el.dataset.step) { const q = document.getElementById('qty'); q.value = Math.max(1, Math.min(99, (+q.value || 1) + +el.dataset.step)); }
+    else if (el.dataset.gallery) {
+      const p = bySlug[parseHash().parts[1]]; const i = +el.dataset.gallery; const img = document.getElementById('gallery-main');
+      if (p && img) {
+        img.src = imgUrl(p.images[i]); img.alt = imgAlt(p, i + 1, p.images.length);
+        document.querySelectorAll('[data-gallery]').forEach(b => b.setAttribute('aria-pressed', String(b === el)));
       }
     }
-    else if (t.id === 'pay-btn') startPayment(t);
-    else if (t.dataset.href) navigate(t.dataset.href);
-    else if (t.classList.contains('filters-toggle')) { const f = document.getElementById('filters'); const o = f.classList.toggle('open'); t.setAttribute('aria-expanded', String(o)); }
-    else if (t.matches('.accordion button')) {
-      const open = t.getAttribute('aria-expanded') === 'true';
-      t.setAttribute('aria-expanded', String(!open)); document.getElementById(t.getAttribute('aria-controls')).hidden = open;
-    } else if (t === menuBtn) {
-      const o = nav.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(o)); menuBtn.setAttribute('aria-label', o ? 'Close menu' : 'Open menu');
-    } else if (t === subBtn) {
+    else if (el.id === 'pay-btn') startPayment(el);
+    else if (el.dataset.href) navigate(el.dataset.href);
+    else if (el.classList.contains('filters-toggle')) { const f = document.getElementById('filters'); const o = f.classList.toggle('open'); el.setAttribute('aria-expanded', String(o)); }
+    else if (el.matches('.accordion button')) {
+      const open = el.getAttribute('aria-expanded') === 'true';
+      el.setAttribute('aria-expanded', String(!open)); document.getElementById(el.getAttribute('aria-controls')).hidden = open;
+    } else if (el === menuBtn) {
+      const o = nav.classList.toggle('open'); menuBtn.setAttribute('aria-expanded', String(o)); menuBtn.setAttribute('aria-label', o ? t('Close menu') : t('Open menu'));
+    } else if (el === subBtn) {
       const o = subLi.classList.toggle('open'); subBtn.setAttribute('aria-expanded', String(o));
-    } else if (t === openBtn) { renderDrawer(); openDrawer(); }
-    else if (t.id === 'cart-close') closeDrawer();
-    else if (t.tagName === 'A' && drawer.contains(t)) closeDrawer();
+    } else if (el === langBtn) setLang(langList.hidden);
+    else if (el === openBtn) { renderDrawer(); openDrawer(); }
+    else if (el.id === 'cart-close') closeDrawer();
+    else if (el.tagName === 'A' && drawer.contains(el)) closeDrawer();
   });
   backdrop.addEventListener('click', closeDrawer);
-  document.addEventListener('click', e => { if (!subLi.contains(e.target)) { subLi.classList.remove('open'); subBtn.setAttribute('aria-expanded', 'false'); } });
+  document.addEventListener('click', e => {
+    if (!subLi.contains(e.target)) { subLi.classList.remove('open'); subBtn.setAttribute('aria-expanded', 'false'); }
+    if (langBtn && !langBtn.parentNode.contains(e.target)) setLang(false);
+  });
   // Desktop: the Shop panel also opens on hover (with a short delay so it doesn't flicker).
   const hoverNav = window.matchMedia('(hover: hover) and (min-width: 761px)');
   let hoverTimer;
@@ -704,6 +808,7 @@
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (drawer.classList.contains('open')) closeDrawer();
+    else if (langList && !langList.hidden) { setLang(false); langBtn.focus(); }
     else if (subLi.classList.contains('open')) { subLi.classList.remove('open'); subBtn.setAttribute('aria-expanded', 'false'); subBtn.focus(); }
   });
   // Keep keyboard focus inside the open drawer.
@@ -714,22 +819,22 @@
     else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); }
   });
   document.addEventListener('change', e => {
-    const t = e.target;
-    if (t.dataset.param) {
-      const { parts, params } = parseHash(); params.set(t.dataset.param, t.value); params.delete('page');
-      if (t.dataset.param === 'sort' && t.value === 'default') params.delete('sort');
+    const el = e.target;
+    if (el.dataset.param) {
+      const { parts, params } = parseHash(); params.set(el.dataset.param, el.value); params.delete('page');
+      if (el.dataset.param === 'sort' && el.value === 'default') params.delete('sort');
       navigate(setParams('/' + parts.join('/'), params));
-    } else if (t.dataset.cartQty) setQty(t.dataset.cartQty, t.value);
-    else if (t.name === 'paymethod') {
-      state.payMethod = t.value;
-      document.getElementById('pay-card').hidden = t.value !== 'card';
-      document.getElementById('bank-form').hidden = t.value !== 'bank';
+    } else if (el.dataset.cartQty) setQty(el.dataset.cartQty, el.value);
+    else if (el.name === 'paymethod') {
+      state.payMethod = el.value;
+      document.getElementById('pay-card').hidden = el.value !== 'card';
+      document.getElementById('bank-form').hidden = el.value !== 'bank';
     }
-    else if (t.dataset.optSelect !== undefined) {
-      const p = bySlug[parseHash().parts[1]], o = optOf(p, t.value), el = document.getElementById('opt-price');
-      if (o && el) el.textContent = money(o.price);
+    else if (el.dataset.optSelect !== undefined) {
+      const p = bySlug[parseHash().parts[1]], o = optOf(p, el.value), out = document.getElementById('opt-price');
+      if (o && out) out.textContent = money(o.price);
     }
-    else if (t.id === 'qty') t.value = Math.max(1, Math.min(99, parseInt(t.value, 10) || 1));
+    else if (el.id === 'qty') el.value = Math.max(1, Math.min(99, parseInt(el.value, 10) || 1));
   });
   document.addEventListener('submit', e => {
     if (e.target.id === 'bank-form') { e.preventDefault(); placeBankOrder(e.target); return; }
@@ -765,25 +870,30 @@
     const ORDER = ['Pool', 'Pool with integrated seating', 'Pool cover', 'Ice bath', 'Pool equipment', 'Inflatable furniture'];
     const gs = [...groups].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
     const gLink = g => '/shop?group=' + encodeURIComponent(g).replace(/%20/g, '+');
-    const from = p => p.isRange ? 'from ' + money(p.min) : money(p.min);
     const col = g => {
       const list = products.filter(p => p.group === g);
-      return `<div class="mega-col"><h3><a href="${gLink(g)}">${esc(GROUP_TITLES[g] || g)} <span class="count">${list.length}</span></a></h3><ul>` +
-        list.slice(0, 5).map(p => `<li><a href="/product/${p.slug}"><span>${esc(p.name)}</span><small>${from(p)}</small></a></li>`).join('') +
-        (list.length > 5 ? `<li><a class="more" href="${gLink(g)}">View all ${list.length}</a></li>` : '') + '</ul></div>';
+      return `<div class="mega-col"><h3><a href="${gLink(g)}">${esc(GROUP_TITLES[g] ? t(GROUP_TITLES[g]) : gName(g))} <span class="count">${list.length}</span></a></h3><ul>` +
+        list.slice(0, 5).map(p => `<li><a href="/product/${p.slug}"><span>${esc(p.name)}</span><small>${fromPrice(p)}</small></a></li>`).join('') +
+        (list.length > 5 ? `<li><a class="more" href="${gLink(g)}">${t('View all {n}', { n: list.length })}</a></li>` : '') + '</ul></div>';
     };
     const feat = products.find(p => p.group === 'Pool with integrated seating' && p.images.length) || products.find(p => p.images.length) || products[0];
     const featHTML = feat ? `<a class="mega-feature" href="/product/${feat.slug}">
         ${feat.images.length ? `<img src="${esc(imgUrl(feat.images[0]))}" alt="" loading="lazy" width="320" height="220">` : ''}
-        <span class="feat-tag">Featured</span><strong>${esc(feat.name)}</strong><span>${from(feat)}</span></a>` : '';
-    const usps = [FREE ? 'Free delivery to all 27 EU countries' : 'Delivery to all EU countries', 'Pay by card or bank transfer', '14-day right of withdrawal', '2-year legal guarantee'];
+        <span class="feat-tag">${t('Featured')}</span><strong>${esc(feat.name)}</strong><span>${fromPrice(feat)}</span></a>` : '';
+    const usps = [FREE ? t('Free delivery to all 27 EU countries') : t('Delivery to all EU countries'), t('Pay by card or bank transfer'), t('14-day right of withdrawal'), t('2-year legal guarantee')];
     document.getElementById('mega').innerHTML = `<div class="wrap mega-inner">
         <div class="mega-cols">${gs.map(col).join('')}</div>
-        <aside class="mega-side">${featHTML}<ul class="usps">${usps.map(u => `<li>${esc(u)}</li>`).join('')}</ul></aside>
+        <aside class="mega-side">${featHTML}<ul class="usps">${usps.map(u => `<li>${u}</li>`).join('')}</ul></aside>
       </div>
-      <div class="mega-foot"><div class="wrap"><a href="/shop">Shop all ${products.length} products →</a>
-        ${categories.map(c => `<a href="/product-category/${c.slug}">${esc(c.name)}</a>`).join('')}</div></div>`;
+      <div class="mega-foot"><div class="wrap"><a href="/shop">${t('Shop all {n} products →', { n: products.length })}</a>
+        ${categories.map(c => `<a href="/product-category/${c.slug}">${esc(cName(c.name))}</a>`).join('')}</div></div>`;
   })();
-  document.getElementById('footer-cats').innerHTML = categories.map(c => `<li><a href="/product-category/${c.slug}">${esc(c.name)}</a></li>`).join('');
+  if (langList) {
+    const live = (langList.dataset.langs || '').split(' ').filter(Boolean);
+    langList.innerHTML = Object.entries(LANGS).filter(([code]) => !live.length || live.includes(code)).map(([code, label]) =>
+      `<li><a data-lang-link="${code}" hreflang="${code}" lang="${code}" href="/"${code === LANG ? ' aria-current="true"' : ''}><span class="code">${code.toUpperCase()}</span> ${esc(label)}</a></li>`).join('');
+    document.querySelectorAll('[data-lang-code]').forEach(el => { el.textContent = LANG.toUpperCase(); });
+  }
+  document.getElementById('footer-cats').innerHTML = categories.map(c => `<li><a href="/product-category/${c.slug}">${esc(cName(c.name))}</a></li>`).join('');
   updateBadges(); renderDrawer(); render();
 })();

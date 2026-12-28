@@ -37,6 +37,10 @@
       <button class="icon-btn" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
     </form>
     <div class="header-actions">
+      <div class="lang-menu">
+        <button class="icon-btn lang-btn" id="lang-btn" aria-expanded="false" aria-controls="lang-list" aria-label="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></svg><span class="lang-code" data-lang-code>EN</span></button>
+        <ul id="lang-list" class="lang-list" hidden></ul>
+      </div>
       <a class="icon-btn" href="/compare" aria-label="Compare"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16M17 4v16M3 8h8M13 16h8"/></svg><span class="badge" data-count="compare">0</span></a>
       <a class="icon-btn" href="/wishlist" aria-label="Wishlist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span class="badge" data-count="wishlist">0</span></a>
       <button class="icon-btn" id="cart-open" aria-label="Open cart" aria-controls="cart-drawer" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.5"/><circle cx="17" cy="19" r="1.5"/></svg><span class="badge" data-count="cart">0</span></button>

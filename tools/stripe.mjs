@@ -38,10 +38,15 @@ async function call(method, path, params) {
 
 // lines: [{ name, unitAmount (cents), quantity, productId }]
 // freeShipping: offer a free "EU delivery" line when no Stripe shipping rates are configured.
-export function createCheckoutSession({ lines, baseUrl, freeShipping = false }) {
+// Languages Stripe's payment page supports; others use the customer's browser language.
+const STRIPE_LOCALES = new Set(['bg', 'cs', 'da', 'de', 'el', 'en', 'es', 'et', 'fi', 'fr', 'hr', 'hu', 'it', 'lt', 'lv', 'nl', 'pl', 'pt', 'ro', 'sk', 'sl', 'sv']);
+// baseUrl includes the shop language prefix (e.g. https://shop.example/de) so customers return to their language.
+export function createCheckoutSession({ lines, baseUrl, lang = 'en', freeShipping = false }) {
   const cfg = stripeConfig();
   return call('POST', '/checkout/sessions', {
     mode: 'payment',
+    locale: STRIPE_LOCALES.has(lang) ? lang : 'auto',
+    metadata: { shop_language: lang },
     currency: 'eur',
     line_items: lines.map(l => ({
       quantity: l.quantity,

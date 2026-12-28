@@ -3,6 +3,15 @@ window.STORE = {
   name: 'iPoolGo',
   tagline: 'Pools, covers, ice baths, equipment and inflatable furniture',
   perPageOptions: [12, 24],
+
+  // Shop languages. English is the main language at /; the others live at /de/, /fr/, ...
+  // Their texts are in js/i18n/<code>.js. Remove a line here to switch a language off.
+  languages: {
+    en: 'English', bg: 'Български', cs: 'Čeština', da: 'Dansk', de: 'Deutsch', el: 'Ελληνικά', es: 'Español',
+    et: 'Eesti', fi: 'Suomi', fr: 'Français', ga: 'Gaeilge', hr: 'Hrvatski', hu: 'Magyar', it: 'Italiano',
+    lt: 'Lietuvių', lv: 'Latviešu', mt: 'Malti', nl: 'Nederlands', pl: 'Polski', pt: 'Português', ro: 'Română',
+    sk: 'Slovenčina', sl: 'Slovenščina', sv: 'Svenska',
+  },
   defaultPerPage: 12,
 
   // Your business details. Shown on the Contact and Legal notice pages and required before going live.

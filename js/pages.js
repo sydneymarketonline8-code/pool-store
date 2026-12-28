@@ -162,20 +162,22 @@ Date:</p>
 
 // Fills the {{placeholders}} above from window.STORE. Used by the shop in the browser and by the
 // server when it renders pages for search engines, so both show exactly the same text.
-window.fillStorePage = function (html, store) {
+// opts.lang: language code for country names; opts.fb: translated fallback texts (from js/i18n/xx.js).
+window.fillStorePage = function (html, store, opts) {
   const b = (store && store.business) || {};
+  const lang = (opts && opts.lang) || 'en', fb = (opts && opts.fb) || {};
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const EU = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
   let names = EU;
-  try { const d = new Intl.DisplayNames(['en'], { type: 'region' }); names = EU.map(c => d.of(c)).sort((x, y) => x.localeCompare(y)); } catch (e) { /* codes */ }
+  try { const d = new Intl.DisplayNames([lang], { type: 'region' }); names = EU.map(c => d.of(c)).sort((x, y) => x.localeCompare(y, lang)); } catch (e) { /* codes */ }
   const v = {
-    store: esc(store.name || 'our shop'),
+    store: esc(store.name || fb.store || 'our shop'),
     legalName: esc(b.legalName || store.name || 'us'),
-    address: b.address ? esc(b.address) : 'the address given in our <a href="/imprint">Legal notice</a>',
-    email: b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : 'the email address on our <a href="/contact">Contact page</a>',
+    address: b.address ? esc(b.address) : (fb.address || 'the address given in our <a href="/imprint">Legal notice</a>'),
+    email: b.email ? `<a href="mailto:${esc(b.email)}">${esc(b.email)}</a>` : (fb.email || 'the email address on our <a href="/contact">Contact page</a>'),
     phone: b.phone ? esc(b.phone) : '', vat: b.vatNumber ? esc(b.vatNumber) : '', registration: b.registration ? esc(b.registration) : '',
     paymentDays: String(+((store.bankTransfer || {}).paymentDays) || 7),
-    euCountries: names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1],
+    euCountries: names.slice(0, -1).join(', ') + ' ' + (fb.and || 'and') + ' ' + names[names.length - 1],
   };
   // A labelled line (e.g. "Phone: {{phone}}") whose detail isn't filled in yet is left out.
   const raw = { legalName: b.legalName || store.name, address: b.address, email: b.email, phone: b.phone, vat: b.vatNumber, registration: b.registration };

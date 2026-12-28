@@ -174,7 +174,7 @@
       <thead><tr><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Delivery address</th></tr></thead>
       <tbody>${o.map(x => `<tr>
         <td>${esc(new Date(x.created).toLocaleString())}${x.mode === 'test' ? '<br><span class="status test">Test</span>' : ''}${x.mode === 'bank' ? `<br><small>Bank transfer</small><br><b>${esc(x.ref)}</b>` : ''}</td>
-        <td>${esc(x.customer.name)}<br><small>${esc(x.customer.email)}${x.customer.phone ? '<br>' + esc(x.customer.phone) : ''}</small></td>
+        <td>${esc(x.customer.name)}<br><small>${esc(x.customer.email)}${x.customer.phone ? '<br>' + esc(x.customer.phone) : ''}${x.lang && x.lang !== 'en' ? '<br>Language: ' + esc(x.lang.toUpperCase()) : ''}</small></td>
         <td><ul class="order-items">${x.items.map(i => `<li>${i.quantity} × ${esc(i.name)}</li>`).join('')}</ul></td>
         <td>${fmtMoney(x.total, x.currency)}${x.shipping ? `<br><small>incl. ${fmtMoney(x.shipping, x.currency)} shipping</small>` : ''}</td>
         <td><span class="status ${x.status === 'paid' ? 'new' : x.status === 'awaiting_payment' ? 'test' : 'removed'}">${esc(STATUS_LABEL[x.status] || x.status)}</span>${x.mode === 'bank' ? bankActions(x) : ''}</td>
@@ -212,7 +212,7 @@
   function ordersCSV() {
     const cols = ['date', 'mode', 'reference', 'status', 'name', 'email', 'phone', 'items', 'total_eur', 'shipping_eur', 'ship_to', 'address', 'stripe_session'];
     const rows = (state.orders || []).map(x => ({
-      date: x.created, mode: x.mode, reference: x.ref || '', status: x.status, name: x.customer.name, email: x.customer.email, phone: x.customer.phone,
+      date: x.created, mode: x.mode, reference: x.ref || '', status: x.status, name: x.customer.name, email: x.customer.email, phone: x.customer.phone, language: x.lang || '',
       items: x.items.map(i => `${i.quantity} x ${i.name}`).join('; '), total_eur: x.total != null ? (x.total / 100).toFixed(2) : '',
       shipping_eur: x.shipping != null ? (x.shipping / 100).toFixed(2) : '', ship_to: x.shippingName,
       address: x.shippingAddress ? [x.shippingAddress.line1, x.shippingAddress.line2, x.shippingAddress.postal_code, x.shippingAddress.city, x.shippingAddress.country].filter(Boolean).join(', ') : '',
