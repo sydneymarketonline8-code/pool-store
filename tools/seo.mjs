@@ -8,7 +8,7 @@ import vm from 'node:vm';
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const PAGE_TITLES = { about: 'About', contact: 'Contact', terms: 'Terms and conditions', returns: 'Returns and right of withdrawal',
   shipping: 'Shipping and delivery', privacy: 'Privacy policy', imprint: 'Legal notice' };
-const NOINDEX = { cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', search: 'Search', 'order-complete': 'Order complete', 'order-received': 'Order received' };
+const NOINDEX = { cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', search: 'Search', 'order-complete': 'Order complete', 'order-received': 'Order received', review: 'Write a review' };
 const EN_PLURALS = { '{n} products': { one: '{n} product', other: '{n} products' } };
 // Same hash as js/app.js: a product translation is used only while the English text it was made from is unchanged.
 const hash = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
@@ -232,7 +232,7 @@ export function renderPage(template, pathname, search, base, catalogue, site) {
   return { status: m.status, html };
 }
 
-const PRIVATE_PAGES = ['cart', 'checkout', 'wishlist', 'compare', 'search', 'order-complete', 'order-received'];
+const PRIVATE_PAGES = ['cart', 'checkout', 'wishlist', 'compare', 'search', 'order-complete', 'order-received', 'review'];
 export const robotsTxt = base => `User-agent: *
 Allow: /
 Disallow: /admin.html

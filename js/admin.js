@@ -125,7 +125,7 @@
       const d = await api('/admin/api/catalogue');
       state.current = toTable(d.csv || ''); state.files = d.images; state.backups = d.backups; state.payments = d.payments;
       $('server-error').hidden = true;
-      renderChecklist(); loadOrders();
+      renderChecklist(); loadOrders(); loadReviews();
     } catch (e) {
       if (e.status === 401) return;
       $('server-error').hidden = false;
@@ -222,6 +222,82 @@
   }
   $('orders-refresh').addEventListener('click', loadOrders);
   $('orders-csv').addEventListener('click', ordersCSV);
+
+  // ---------- reviews ----------
+  const EU = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
+  const region = (() => { try { const d = new Intl.DisplayNames(['en'], { type: 'region' }); return c => d.of(c); } catch { return c => c; } })();
+  const REVIEW_LABEL = { pending: 'Waiting for approval', approved: 'Shown on the site', rejected: 'Rejected' };
+  state.reviewFilter = '';
+  const starsTxt = n => `<span class="review-stars" aria-label="${n} out of 5">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span>`;
+  function orderCheckHTML(r) {
+    if (r.verified) return `<span class="status new">Paid order found</span><br><small>${esc(r.orderId)}</small>`;
+    if (r.orderId) return `<span class="status test">Order found, not paid (${esc(STATUS_LABEL[r.orderStatus] || r.orderStatus)})</span><br><small>${esc(r.orderId)}</small>`;
+    return `<span class="status removed">No matching order</span>`;
+  }
+  async function loadReviews() {
+    try { state.reviews = (await api('/admin/api/reviews')).reviews; } catch (e) { if (e.status !== 401) $('reviews').innerHTML = `<p class="notice err">Couldn't load reviews: ${esc(e.message)}</p>`; return; }
+    renderReviews();
+  }
+  function renderReviews() {
+    const all = state.reviews || [];
+    const count = s => all.filter(r => r.status === s).length;
+    if (!state.reviewFilter) state.reviewFilter = count('pending') ? 'pending' : 'all';
+    const pend = count('pending');
+    $('reviews-pending').hidden = !pend; $('reviews-pending').textContent = `${pend} waiting`;
+    $('reviews-chips').innerHTML = all.length ? [['pending', 'Waiting'], ['approved', 'Shown'], ['rejected', 'Rejected'], ['all', 'All']].map(([k, l]) =>
+      `<button class="chip" type="button" data-review-filter="${k}" aria-pressed="${state.reviewFilter === k}">${l} ${k === 'all' ? all.length : count(k)}</button>`).join('') : '';
+    const list = all.filter(r => state.reviewFilter === 'all' || r.status === state.reviewFilter);
+    $('reviews').innerHTML = !all.length ? '<p>No reviews yet. Share your review page with customers after their order has arrived, or add a review they sent you below.</p>'
+      : !list.length ? '<p>Nothing here.</p>'
+      : `<div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>Received</th><th>Review</th><th>Order check</th><th>Status</th></tr></thead>
+        <tbody>${list.map(r => `<tr>
+          <td>${esc(new Date(r.created).toLocaleString())}<br><small>${esc(r.source || '')}</small></td>
+          <td>${starsTxt(r.rating)}<p class="review-text"${r.lang ? ` lang="${esc(r.lang)}"` : ''}>${esc(r.text)}</p>
+            <small><b>${esc(r.name)}</b>${r.country ? ' · ' + esc(region(r.country)) : ''} · ${esc((r.lang || 'en').toUpperCase())}${r.date ? ' · ' + esc(r.date) : ''}</small></td>
+          <td>${orderCheckHTML(r)}${r.email ? `<br><small>${esc(r.email)}</small>` : ''}${r.orderRef ? `<br><small>Entered: ${esc(r.orderRef)}</small>` : ''}</td>
+          <td><span class="status ${r.status === 'approved' ? 'new' : r.status === 'pending' ? 'test' : 'removed'}">${REVIEW_LABEL[r.status]}</span>
+            <div class="order-actions">
+              ${r.status !== 'approved' ? `<button class="btn sm" type="button" data-review-status="approved" data-review="${esc(r.id)}">Approve</button>` : `<button class="btn ghost sm" type="button" data-review-status="pending" data-review="${esc(r.id)}">Unpublish</button>`}
+              ${r.status === 'pending' ? `<button class="btn ghost sm" type="button" data-review-status="rejected" data-review="${esc(r.id)}">Reject</button>` : ''}
+              ${r.status === 'rejected' ? `<button class="link-btn" type="button" data-review-status="pending" data-review="${esc(r.id)}">Back to waiting</button>` : ''}
+              <button class="link-btn" type="button" data-review-delete="${esc(r.id)}">Delete</button>
+            </div></td></tr>`).join('')}</tbody></table></div>`;
+  }
+  document.addEventListener('click', async e => {
+    const f = e.target.closest('[data-review-filter]');
+    if (f) { state.reviewFilter = f.dataset.reviewFilter; renderReviews(); document.querySelector(`[data-review-filter="${state.reviewFilter}"]`)?.focus(); return; }
+    const b = e.target.closest('[data-review-status], [data-review-delete]'); if (!b) return;
+    const id = b.dataset.review || b.dataset.reviewDelete, r = (state.reviews || []).find(x => x.id === id); if (!r) return;
+    const del = 'reviewDelete' in b.dataset, st = b.dataset.reviewStatus;
+    if (del && !confirm(`Delete the review by ${r.name}? This can't be undone.`)) return;
+    if (st === 'approved' && !r.verified && !confirm(r.orderId
+      ? `The order ${r.orderId} for this review hasn't been paid yet. Only approve the review if you're sure this person bought from you. Approve it?`
+      : "No order was found for this review. The home page says reviews come only from customers who ordered from you, so only approve it if you're sure this person bought from you. Approve it?")) return;
+    b.disabled = true;
+    try {
+      if (del) await api('/admin/api/reviews/delete', { method: 'POST', body: JSON.stringify({ id }), headers: { 'Content-Type': 'application/json' } });
+      else await api('/admin/api/reviews/status', { method: 'POST', body: JSON.stringify({ id, status: st }), headers: { 'Content-Type': 'application/json' } });
+      toast(del ? 'Review deleted' : st === 'approved' ? 'Review approved: it is now on the home page' : `Review: ${REVIEW_LABEL[st]}`);
+      await loadReviews();
+    } catch (err) { b.disabled = false; toast('Could not update the review: ' + err.message); }
+  });
+  $('ra-country').innerHTML = '<option value="">–</option>' + EU.map(c => [c, region(c)]).sort((a, b) => a[1].localeCompare(b[1])).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('');
+  $('ra-lang').innerHTML = Object.entries((window.STORE && window.STORE.languages) || { en: 'English' }).map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('');
+  $('review-add').addEventListener('submit', async e => {
+    e.preventDefault();
+    const form = e.target, data = Object.fromEntries(new FormData(form)), err = $('ra-error');
+    data.rating = +data.rating; err.textContent = '';
+    const missing = [!data.name.trim() && 'name', data.text.trim().length < 10 && 'review text (at least 10 characters)', data.source.trim().length < 3 && 'where it came from'].filter(Boolean);
+    if (missing.length) { err.textContent = 'Please fill in: ' + missing.join(', ') + '.'; return; }
+    const btn = form.querySelector('button[type=submit]'); btn.disabled = true;
+    try {
+      await api('/admin/api/reviews', { method: 'POST', body: JSON.stringify(data), headers: { 'Content-Type': 'application/json' } });
+      form.reset(); toast('Review added. Approve it to show it on the home page.');
+      state.reviewFilter = 'pending'; await loadReviews();
+    } catch (x) { err.textContent = x.message; } finally { btn.disabled = false; }
+  });
+  $('reviews-refresh').addEventListener('click', loadReviews);
 
   // ---------- validation & plan ----------
   function validate(r) {

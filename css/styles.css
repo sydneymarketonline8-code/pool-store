@@ -144,6 +144,16 @@ button, input, select { font: inherit; color: inherit; }
 .reviews blockquote p { margin: 0; white-space: pre-line; }
 .reviews .who { margin: 0; color: var(--muted); font-size: .92rem; }
 .reviews .who strong { color: var(--ink); }
+.review-form { max-width: 720px; }
+.review-form .field .hint { color: var(--muted); font-size: .85rem; }
+.rating-pick { border: 0; padding: 0; margin: 0 0 .75rem; }
+.rating-pick legend { font-weight: 600; margin-bottom: .3rem; }
+.stars-input { display: inline-flex; flex-direction: row-reverse; gap: .15rem; }
+.stars-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.stars-input label { font-size: 2rem; line-height: 1; color: #cfd8de; cursor: pointer; padding: .1rem; border-radius: 6px; }
+.stars-input input:checked ~ label, .stars-input label:hover, .stars-input label:hover ~ label { color: #f2a33a; }
+.stars-input input:focus-visible + label { outline: 2px solid var(--brand); outline-offset: 2px; }
+.rating-pick.invalid legend { color: var(--danger); }
 .reviews-note { text-align: center; color: var(--muted); font-size: .88rem; margin: 1.25rem 0 0; }
 .strip-nav { display: flex; gap: .4rem; }
 .strip-nav .icon-btn { border: 1px solid var(--line, #dde3e8); }

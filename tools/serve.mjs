@@ -39,6 +39,7 @@ const HTTPS = PUBLIC_URL.startsWith('https://');
 const CSV = join(STORE, 'data', 'products.csv');
 const BACKUPS = join(STORE, 'data', 'backups');
 const ORDERS = join(STORE, 'data', 'orders.json');
+const REVIEWS = join(STORE, 'data', 'reviews.json');
 const IMAGES = join(STORE, 'images');
 const CATALOGUE_JS = join(STORE, 'js', 'catalogue.js');
 const MAX_CSV = 5 * 1024 * 1024, MAX_IMAGE = 15 * 1024 * 1024;
@@ -99,6 +100,46 @@ function orderFromSession(s) {
     paymentIntent: typeof s.payment_intent === 'string' ? s.payment_intent : s.payment_intent?.id || '',
   };
 }
+
+// ---------- reviews ----------
+// Customers send reviews from /review; nothing is shown until the admin approves it.
+// Each review is checked against the orders by email (and order reference, if given).
+let reviewsQueue = Promise.resolve();
+async function readReviews() { try { return JSON.parse(await readFile(REVIEWS, 'utf8')); } catch { return []; } }
+function updateReviews(fn) { // serialised, like orders
+  const run = reviewsQueue.then(async () => {
+    const list = await readReviews();
+    const out = await fn(list);
+    await mkdir(join(STORE, 'data'), { recursive: true });
+    await writeFile(REVIEWS, JSON.stringify(list, null, 1));
+    return out;
+  });
+  reviewsQueue = run.catch(e => console.error('Could not save reviews', e.message));
+  return run;
+}
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const clean = (v, max) => typeof v === 'string' ? v.replace(/\r\n?/g, '\n').replace(/[^\S\n]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max) : '';
+const oneLine = (v, max) => clean(v, max).replace(/\s+/g, ' ');
+function reviewFields(b) {
+  const country = String(b.country || '').toUpperCase();
+  const r = { name: oneLine(b.name, 60), country: EU_COUNTRIES.includes(country) ? country : '', rating: Number(b.rating),
+    text: clean(b.text, 2000), lang: site.langs.includes(b.lang) ? b.lang : 'en' };
+  const bad = [];
+  if (r.name.length < 2) bad.push('name');
+  if (!Number.isInteger(r.rating) || r.rating < 1 || r.rating > 5) bad.push('rating');
+  if (r.text.length < 10) bad.push('text');
+  return { r, bad };
+}
+// Which order (if any) belongs to this email: the given reference first, then a paid order, then any other.
+async function matchOrder(email, ref) {
+  if (!email) return null;
+  const mine = (await readOrders()).filter(o => (o.customer?.email || '').toLowerCase() === email && o.status !== 'cancelled');
+  const R = ref.toUpperCase();
+  return (R && mine.find(o => String(o.ref || '').toUpperCase() === R || String(o.id).toUpperCase() === R)) || mine.find(o => o.status === 'paid') || mine[0] || null;
+}
+const orderCheck = o => o ? { orderId: o.ref || o.id, orderStatus: o.status, verified: o.status === 'paid' } : { orderId: '', orderStatus: '', verified: false };
+const publicReview = r => ({ id: r.id, name: r.name, country: r.country, rating: r.rating, text: r.text, lang: r.lang, date: (r.date || r.created).slice(0, 7) });
+const newReviewId = () => 'rv_' + randomBytes(6).toString('hex');
 
 // ---------- sessions & login limits ----------
 const COOKIE = 'ps_admin';
@@ -252,6 +293,31 @@ async function storeApi(req, res, path) {
     await saveOrder(order);
     return json(res, 200, { ref, total: order.total, email: cust.email, items: order.items });
   }
+  if (path === '/api/reviews' && req.method === 'GET') {
+    const list = (await readReviews()).filter(r => r.status === 'approved').sort((a, b) => (b.date || b.created).localeCompare(a.date || a.created));
+    return json(res, 200, { reviews: list.slice(0, 12).map(publicReview) });
+  }
+  if (path === '/api/reviews' && req.method === 'POST') {
+    const origin = req.headers.origin;
+    if (origin && !allowedOrigins.has(origin)) return json(res, 403, { error: 'Forbidden' });
+    if (tooMany('review:' + ip, 5, 60 * 60000)) return json(res, 429, { error: 'Too many requests. Please wait a minute and try again.', code: 'rate' });
+    const b = await readJSON(req, 10000);
+    if (b.website) return json(res, 200, { ok: true }); // spam trap: a hidden field people never fill in
+    const { r, bad } = reviewFields(b);
+    const email = oneLine(b.email, 200).toLowerCase();
+    if (!EMAIL_RE.test(email)) bad.push('email');
+    if (b.consent !== true) bad.push('consent');
+    if (bad.length) return json(res, 400, { error: 'Please check your details and try again.', code: 'details', fields: bad });
+    const orderRef = oneLine(b.order, 60);
+    const check = orderCheck(await matchOrder(email, orderRef));
+    const saved = await updateReviews(list => {
+      if (list.filter(x => x.status === 'pending').length >= 500) return false; // keep spam from filling the disk
+      list.unshift({ id: newReviewId(), created: new Date().toISOString(), status: 'pending', source: 'Review form', ...r, email, orderRef, ...check });
+      return true;
+    });
+    if (!saved) return json(res, 429, { error: 'Too many requests. Please wait a minute and try again.', code: 'rate' });
+    return json(res, 200, { ok: true }); // the same answer whether or not an order was found
+  }
   if (path === '/api/order' && req.method === 'GET') {
     const id = new URL(req.url, 'http://x').searchParams.get('session_id') || '';
     if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(id)) return json(res, 400, { error: 'Invalid order reference' });
@@ -338,6 +404,34 @@ async function admin(req, res, path) {
     if (o.mode !== 'bank') return json(res, 400, { error: 'Only bank transfer orders can be changed here; card payments are managed in Stripe.' });
     await saveOrder({ id, status, statusChanged: new Date().toISOString() });
     return json(res, 200, { id, status });
+  }
+  if (path === '/admin/api/reviews' && req.method === 'GET') {
+    return json(res, 200, { reviews: await readReviews() });
+  }
+  if (path === '/admin/api/reviews' && req.method === 'POST') { // a review the customer sent another way (email, message…)
+    const b = await readJSON(req, 10000);
+    const { r, bad } = reviewFields(b);
+    const email = oneLine(b.email, 200).toLowerCase();
+    if (email && !EMAIL_RE.test(email)) bad.push('email');
+    const source = oneLine(b.source, 200);
+    if (source.length < 3) bad.push('source');
+    const date = /^\d{4}-(0[1-9]|1[0-2])$/.test(b.date || '') ? b.date : '';
+    if (bad.length) return json(res, 400, { error: 'Please fill in: ' + bad.join(', '), fields: bad });
+    const orderRef = oneLine(b.order, 60);
+    const review = { id: newReviewId(), created: new Date().toISOString(), status: 'pending', ...r, ...(date ? { date } : {}), email, orderRef, source, ...orderCheck(await matchOrder(email, orderRef)) };
+    await updateReviews(list => { list.unshift(review); });
+    return json(res, 200, { review });
+  }
+  if (path === '/admin/api/reviews/status' && req.method === 'POST') {
+    const { id, status } = await readJSON(req, 2000);
+    if (!['approved', 'rejected', 'pending'].includes(status)) return json(res, 400, { error: 'Invalid status' });
+    const ok = await updateReviews(list => { const r = list.find(x => x.id === id); if (!r) return false; r.status = status; r.statusChanged = new Date().toISOString(); return true; });
+    return ok ? json(res, 200, { id, status }) : json(res, 404, { error: 'Review not found' });
+  }
+  if (path === '/admin/api/reviews/delete' && req.method === 'POST') {
+    const { id } = await readJSON(req, 2000);
+    const ok = await updateReviews(list => { const i = list.findIndex(x => x.id === id); if (i < 0) return false; list.splice(i, 1); return true; });
+    return ok ? json(res, 200, { id, deleted: true }) : json(res, 404, { error: 'Review not found' });
   }
   const img = path.match(/^\/admin\/api\/images\/([^/]+)$/);
   if (img && req.method === 'PUT') {

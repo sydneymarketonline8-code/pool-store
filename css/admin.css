@@ -21,6 +21,16 @@
 .modes legend { font-weight: 700; margin-bottom: .25rem; }
 .modes .check { display: flex; gap: .5rem; align-items: flex-start; padding: .3rem 0; cursor: pointer; }
 .modes .check input { margin-top: .3rem; }
+.review-text { white-space: pre-line; margin: .3rem 0; max-width: 60ch; }
+.review-stars { color: #f2a33a; letter-spacing: 1px; }
+.review-stars .off { color: #d5dde2; }
+.add-review { margin-top: 1.25rem; }
+.add-review summary { cursor: pointer; font-weight: 600; }
+.review-add { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: .75rem 1rem; margin-top: .75rem; }
+.review-add label { display: flex; flex-direction: column; gap: .25rem; font-weight: 600; font-size: .9rem; }
+.review-add label small { font-weight: 400; color: var(--muted); }
+.review-add .full { grid-column: 1 / -1; }
+.review-add input, .review-add select, .review-add textarea { padding: .5rem .6rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-weight: 400; background: #fff; }
 .chips { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.25rem 0 .75rem; }
 .chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: .3rem .8rem; cursor: pointer; font-size: .9rem; }
 .chip[aria-pressed="true"] { border-color: var(--brand); background: var(--brand); color: #fff; }

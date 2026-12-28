@@ -2,6 +2,7 @@
 .admin/
 # Customer orders (personal data) and catalogue backups
 data/orders.json
+data/reviews.json
 data/backups/
 data/products.backup.csv
 # Local environment and secrets

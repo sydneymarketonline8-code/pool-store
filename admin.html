@@ -73,6 +73,30 @@
     <div id="orders"></div>
   </section>
 
+  <section class="panel" aria-labelledby="reviews-h">
+    <div class="panel-head"><h2 id="reviews-h">Reviews <span id="reviews-pending" class="status test" hidden></span></h2>
+      <div class="panel-tools"><button class="btn ghost sm" id="reviews-refresh" type="button">Refresh</button></div></div>
+    <p>Customers send reviews from <a href="/review" target="_blank" rel="noopener">your review page</a>, which is linked on the order confirmation pages. Nothing is shown on the home page until you approve it. Each review is checked against your orders by the customer's email and order reference.</p>
+    <div class="chips" id="reviews-chips" role="group" aria-label="Show reviews"></div>
+    <div id="reviews"></div>
+    <details class="add-review">
+      <summary>Add a review a customer sent you another way (email, message…)</summary>
+      <p class="notice">Only add genuine reviews from people who bought from you and agreed to have them published. EU law bans invented or bought reviews.</p>
+      <form id="review-add" class="review-add" novalidate>
+        <label>Name shown <input name="name" required maxlength="60" placeholder="Anna K."></label>
+        <label>Country <select name="country" id="ra-country"></select></label>
+        <label>Rating <select name="rating" required><option value="5">5 stars</option><option value="4">4 stars</option><option value="3">3 stars</option><option value="2">2 stars</option><option value="1">1 star</option></select></label>
+        <label>Language of the text <select name="lang" id="ra-lang"></select></label>
+        <label>Month written <small>(optional)</small> <input name="date" type="month"></label>
+        <label>Customer's email <small>(optional, to check the order)</small> <input name="email" type="email" maxlength="200"></label>
+        <label>Order reference <small>(optional)</small> <input name="order" maxlength="60"></label>
+        <label>Where it came from <input name="source" required maxlength="200" placeholder="Email from the customer, 12 July"></label>
+        <label class="full">Review text <textarea name="text" rows="4" required maxlength="2000"></textarea></label>
+        <p class="field-error full" id="ra-error" role="alert"></p>
+        <div class="full"><button class="btn" type="submit">Add as pending</button></div>
+      </form>
+    </details>
+  </section>
   <section class="stats" aria-label="Current catalogue">
     <div class="stat"><span id="stat-products">–</span><small>Products</small></div>
     <div class="stat"><span id="stat-images">–</span><small>With images</small></div>

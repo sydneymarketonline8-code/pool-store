@@ -148,6 +148,15 @@ The shop is available in English and the other 23 official EU languages.
 - Product translations are linked to the English text. **If you change a product's English name or descriptions (for example with a new CSV), that product shows in English in the other languages until its translation is updated.** Run `node tools/i18n-check.mjs` to list missing or out-of-date translations. `node tools/i18n-check.mjs --products` prints the current English product texts to translate from.
 - The translations were made with AI assistance. Have a native speaker check them, and a lawyer the legal pages (terms, privacy, returns, legal notice) before you rely on them.
 
+## Customer reviews
+
+- Customers write a review at `/review` (in every language). The order confirmation pages link to it, and the home page section links to it once reviews are shown. You can also send the link to customers after delivery, e.g. `/review?order=BT-…` fills in the order reference.
+- New reviews wait in **Admin → Reviews**. Nothing appears on the site until you click **Approve**; **Unpublish** takes it off again, **Reject** and **Delete** are there too.
+- Each review is checked against your orders by the customer's email (and order reference). The admin shows *Paid order found*, *Order found, not paid* or *No matching order*. The home page says reviews come only from customers who ordered, so approve a review without a paid order only if you know the person bought from you. Approving such a review asks you to confirm.
+- Reviews a customer sent another way (email, phone, message) can be added under **Add a review…** with a note of where it came from. Only add genuine reviews from buyers who agreed to publication: EU law (Omnibus Directive) bans invented or bought reviews.
+- The home page shows the 12 newest approved reviews. The text is shown as written, not translated; the customer's email is never shown.
+- Reviews are saved in `data/reviews.json` in the storage folder (on Railway, the volume). Update your privacy policy to say that review emails are used only to check the order.
+
 ## Store name and pages
 
 - `js/config.js`: store name, tagline and business details
@@ -157,6 +166,5 @@ The shop is available in English and the other 23 official EU languages.
   - `heroImageMobile` (optional): a portrait version for phones, about 800 × 1000 px.
   - `featureImage` (optional): the picture beside "Why Drop Stitch?", about 1000 × 1250 px. Without it a product photo is used.
   - `video` (optional): a muted, looping clip above the three set-up steps, e.g. `media/installed-in-30-minutes.webm`. Put the file in `media/` and commit it; Vercel serves it from its CDN. It loads only when a visitor scrolls near it, pauses when off screen, and shows play controls instead of autoplaying for visitors who prefer reduced motion. Leave empty for no video.
-  - `reviews` (optional): real customer reviews for the "Customer reviews" section, e.g. `{ name: 'Anna K.', country: 'Germany', rating: 5, date: '2026-07', lang: 'de', text: '…' }`. Hidden while the list is empty. Add only genuine reviews from people who bought from you, with their permission: EU law (Omnibus Directive) bans invented or bought reviews, and the section says reviews come only from customers who ordered. Text is shown as written, not translated.
   - `gallery` (optional): list of photos for the scrolling "Gallery" strip below the set-up steps, e.g. `media/gallery/gallery-01.jpg`. Portrait photos look best (shown at 3 : 4). Visitors swipe on phones; desktop gets arrow buttons. Photos load as they scroll into view. Empty list = no strip.
 - Home page texts (headline, steps, FAQ) are in `viewHome()` in `js/app.js`; their translations are in `js/i18n/<code>.js`. The FAQ is repeated in `tools/seo.mjs` for search engines, so change both together.

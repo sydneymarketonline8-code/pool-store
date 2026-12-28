@@ -227,6 +227,9 @@
 
   // Home page. Banner and feature images are set in js/config.js (home); without them the
   // banner shows a colour gradient and the Drop Stitch section uses a product photo.
+  // Review helpers: month and year in the visitor's language, and a star rating read out as "Rating: 4 out of 5".
+  const month = d => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); if (!m) return ''; try { return new Intl.DateTimeFormat(LANG === 'en' ? 'en-IE' : LANG, { month: 'long', year: 'numeric' }).format(new Date(+m[1], +m[2] - 1, 1)); } catch { return d; } };
+  const stars = n => { n = Math.max(0, Math.min(5, Math.round(+n || 0))); return n ? `<div class="stars" role="img" aria-label="${esc(t('Rating: {n} out of 5', { n }))}"><span aria-hidden="true">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span></div>` : ''; };
   function viewHome() {
     const H = STORE.home || {};
     const firstImg = list => { const p = list.find(hasImg); return p ? imgUrl(p.images[0]) : ''; };
@@ -237,9 +240,6 @@
     }).join('');
     const featured = products.slice(0, 8);
     const gallery = Array.isArray(H.gallery) ? H.gallery.filter(Boolean) : [];
-    const reviews = (Array.isArray(H.reviews) ? H.reviews : []).filter(r => r && r.name && r.text);
-    const month = d => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); if (!m) return ''; try { return new Intl.DateTimeFormat(LANG === 'en' ? 'en-IE' : LANG, { month: 'long', year: 'numeric' }).format(new Date(+m[1], +m[2] - 1, 1)); } catch { return d; } };
-    const stars = n => { n = Math.max(0, Math.min(5, Math.round(+n || 0))); return n ? `<div class="stars" role="img" aria-label="${esc(t('Rating: {n} out of 5', { n }))}"><span aria-hidden="true">${'★'.repeat(n)}<span class="off">${'★'.repeat(5 - n)}</span></span></div>` : ''; };
     const featureImg = H.featureImage ? imgUrl(H.featureImage) : firstImg([bySlug['drop-stitch-inflatable-round-pool'], ...products].filter(Boolean));
     const heroStyle = [H.heroImage && `--hero:url('${imgUrl(H.heroImage)}')`, H.heroImageMobile && `--hero-m:url('${imgUrl(H.heroImageMobile)}')`].filter(Boolean).join(';');
     const trust = [['truck', FREE ? t('Free delivery to all 27 EU countries') : t('Delivery to all EU countries')],
@@ -292,13 +292,7 @@
         </div></div></div>
         <div class="gallery-strip" role="region" aria-labelledby="gallery-title" tabindex="0">${gallery.map(src => `<img src="${esc(imgUrl(src))}" alt="" loading="lazy" decoding="async">`).join('')}</div>
       </section>` : ''}
-      ${reviews.length ? `<section class="section soft"><div class="wrap">
-        <div class="section-head center"><h2>${t('Customer reviews')}</h2></div>
-        <ul class="reviews">${reviews.map(r => `<li>${stars(r.rating)}
-          <blockquote${r.lang ? ` lang="${esc(r.lang)}"` : ''}><p>${esc(r.text)}</p></blockquote>
-          <p class="who"><strong>${esc(r.name)}</strong>${[r.country, month(r.date)].filter(Boolean).map(x => ` · ${esc(x)}`).join('')}</p></li>`).join('')}</ul>
-        <p class="reviews-note">${t('We only publish reviews from customers who ordered from us.')}</p>
-      </div></section>` : ''}
+      <div id="reviews-slot"></div>
       <section class="cta-band"><div class="wrap">
         <div><h2>${t('Ready to dive in?')}</h2><p>${t('Find the right size for your garden.')}${FREE ? ' ' + t('Free delivery to all EU countries.') : ''}</p></div>
         <a class="btn" href="/shop">${t('Shop all products')}</a>
@@ -594,7 +588,8 @@
       <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>${t('Product')}</th><th>${t('Qty')}</th><th>${t('Amount')}</th></tr></thead><tbody>
         ${(d.items || []).map(i => `<tr><td>${esc(i.name)}</td><td>${i.quantity}</td><td>${money(i.amount / 100)}</td></tr>`).join('')}
         <tr><th colspan="2">${t('Total')}</th><th>${money(d.total / 100)}</th></tr></tbody></table></div>
-      <p style="margin-top:1.5rem"><a class="btn" href="/shop">${t('Continue shopping')}</a></p></div>`;
+      <p class="hint" style="margin-top:1.5rem">${t('Happy with your order? <a href="{url}">Write a review</a> once it has arrived.', { url: '/review?order=' + encodeURIComponent(d.ref) })}</p>
+      <p style="margin-top:1rem"><a class="btn" href="/shop">${t('Continue shopping')}</a></p></div>`;
   }
 
   async function startPayment(btn) {
@@ -630,6 +625,7 @@
       } catch { box.innerHTML = `<p class="notice">${t('We couldn\'t load your order details. If you completed payment you\'ll receive a confirmation email; otherwise <a href="/contact">contact us</a>.')}</p>`; }
     }, 0);
     return `${crumbs([HOME(), [t('Order complete')]])}<div class="wrap page"><h1>${t('Order complete')}</h1><div id="order-box"><p>${t('Loading your order…')}</p></div>
+      <p class="hint" style="margin-top:1.5rem">${t('Happy with your order? <a href="{url}">Write a review</a> once it has arrived.', { url: '/review' })}</p>
       <p style="margin-top:1.5rem"><a class="btn" href="/shop">${t('Continue shopping')}</a></p></div>`;
   }
 
@@ -684,6 +680,73 @@
     return `<div class="wrap empty"><h1>${t('Page not found')}</h1><a class="btn" href="/">${t('Back to home')}</a></div>`;
   }
 
+  // ---------- reviews ----------
+  // Approved reviews come from the server (the admin approves them); the home page fills its slot after rendering.
+  let reviewsReq;
+  const getReviews = () => reviewsReq || (reviewsReq = fetch('/api/reviews').then(r => r.ok ? r.json() : { reviews: [] }).then(d => d.reviews || []).catch(() => { reviewsReq = null; return []; }));
+  function fillReviews() {
+    if (!document.getElementById('reviews-slot')) return;
+    getReviews().then(list => {
+      const slot = document.getElementById('reviews-slot');
+      if (!slot || !list.length) return;
+      slot.outerHTML = `<section class="section soft"><div class="wrap">
+        <div class="section-head"><h2>${t('Customer reviews')}</h2><a href="/review">${t('Write a review')} →</a></div>
+        <ul class="reviews">${list.map(r => `<li>${stars(r.rating)}
+          <blockquote${r.lang ? ` lang="${esc(r.lang)}"` : ''}><p>${esc(r.text)}</p></blockquote>
+          <p class="who"><strong>${esc(r.name)}</strong>${[r.country && countryName(r.country), month(r.date)].filter(Boolean).map(x => ` · ${esc(x)}`).join('')}</p></li>`).join('')}</ul>
+        <p class="reviews-note">${t('We only publish reviews from customers who ordered from us.')}</p>
+      </div></section>`;
+    });
+  }
+  function viewReview(params) {
+    const optional = ` <small>(${t('optional')})</small>`;
+    const countries = EU.map(c => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1], LANG));
+    const f = (id, label, attrs = '', full = false, hint = '') => `<div class="field${full ? ' full' : ''}"><label for="rv-${id}">${label}</label><input id="rv-${id}" name="${id}" ${attrs}${hint ? ` aria-describedby="rv-${id}-hint"` : ''}>${hint ? `<small class="hint" id="rv-${id}-hint">${hint}</small>` : ''}</div>`;
+    return `${crumbs([HOME(), [t('Write a review')]])}<div class="wrap page"><h1>${t('Write a review')}</h1>
+      <p>${t('Tell other customers about your purchase. We check every review against our orders before it appears on the site.')}</p>
+      <form id="review-form" class="bank-form review-form" novalidate>
+        <fieldset class="rating-pick" id="rv-rating"><legend>${t('Your rating')}</legend>
+          <div class="stars-input">${[5, 4, 3, 2, 1].map(n => `<input type="radio" id="rv-r${n}" name="rating" value="${n}" required><label for="rv-r${n}" title="${esc(t('Rating: {n} out of 5', { n }))}"><span aria-hidden="true">★</span><span class="sr-only">${t('Rating: {n} out of 5', { n })}</span></label>`).join('')}</div>
+        </fieldset>
+        <div class="fields">
+          ${f('name', t('Name shown with your review'), 'required maxlength="60" autocomplete="name" placeholder="' + esc(t('For example: Anna K.')) + '"')}
+          <div class="field"><label for="rv-country">${t('Country')}${optional}</label><select id="rv-country" name="country" autocomplete="country">
+            <option value="">${t('Choose a country')}</option>${countries.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div>
+          ${f('email', t('Email you ordered with'), 'type="email" required maxlength="200" autocomplete="email"', false, t('Only used to find your order. Never shown.'))}
+          ${f('order', t('Order reference') + optional, 'maxlength="60" value="' + esc(params.get('order') || '') + '"')}
+          <div class="field full"><label for="rv-text">${t('Your review')}</label><textarea id="rv-text" name="text" rows="6" minlength="10" maxlength="2000" required></textarea></div>
+        </div>
+        <div class="hp" aria-hidden="true"><label for="rv-website">Leave this empty</label><input id="rv-website" name="website" tabindex="-1" autocomplete="off"></div>
+        <label class="check terms"><input type="checkbox" name="consent" required> <span>${t('I agree that my review, the name above and my country may be shown on this website.')} ${t('See our <a href="/privacy">privacy policy</a>.')}</span></label>
+        <p id="review-error" class="notice err" role="alert" hidden></p>
+        <div class="buy"><button class="btn" type="submit" id="review-btn">${t('Send review')}</button></div>
+      </form></div>`;
+  }
+  async function sendReview(form) {
+    const err = document.getElementById('review-error'), btn = document.getElementById('review-btn');
+    const v = n => (form.elements[n] && form.elements[n].value || '').trim();
+    const rating = (form.querySelector('input[name=rating]:checked') || {}).value;
+    const bad = { rating: !rating, name: v('name').length < 2, email: !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')), text: v('text').length < 10, consent: !form.elements.consent.checked };
+    ['name', 'email', 'text'].forEach(n => form.elements[n].setAttribute('aria-invalid', String(bad[n])));
+    form.querySelector('#rv-rating').classList.toggle('invalid', bad.rating);
+    const first = Object.keys(bad).find(k => bad[k]);
+    if (first) {
+      err.textContent = first === 'rating' ? t('Please choose a rating.') : first === 'text' ? t('Please write at least a sentence about your purchase.') : first === 'consent' ? t('Please agree to your review being shown.') : t('Please fill in the highlighted fields.');
+      err.hidden = false; (first === 'rating' ? form.querySelector('#rv-r5') : form.elements[first]).focus(); return;
+    }
+    btn.disabled = true; btn.textContent = t('Sending…'); err.hidden = true;
+    try {
+      const res = await fetch('/api/reviews', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        rating: +rating, name: v('name'), country: v('country'), email: v('email'), order: v('order'), text: v('text'),
+        consent: true, website: v('website'), lang: LANG }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(errText(d, t("We couldn't send your review. Please try again.")));
+      form.outerHTML = `<p class="notice ok" role="status" tabindex="-1" id="review-done">${t('Thank you! Your review will appear on the site after we have checked it.')}</p>
+        <p><a class="btn" href="/shop">${t('Continue shopping')}</a></p>`;
+      document.getElementById('review-done').focus();
+    } catch (e) { err.textContent = e.message; err.hidden = false; btn.disabled = false; btn.textContent = t('Send review'); }
+  }
+
   // Home video: load only when it scrolls near, play while visible, never autoplay for reduced motion.
   let videoObserver;
   function lazyVideos() {
@@ -709,7 +772,7 @@
   });
 
   // ---------- router ----------
-  const SIMPLE_TITLES = { cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', 'order-complete': 'Order complete', 'order-received': 'Order received' };
+  const SIMPLE_TITLES = { cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', 'order-complete': 'Order complete', 'order-received': 'Order received', review: 'Write a review' };
   function render() {
     const { parts, params } = parseHash();
     let html;
@@ -729,10 +792,12 @@
     else if (a === 'compare') html = viewCompare();
     else if (a === 'order-complete') html = viewOrderComplete(params);
     else if (a === 'order-received') html = viewOrderReceived();
+    else if (a === 'review') html = viewReview(params);
     else if (PAGE_TITLES[a]) html = viewInfoPage(a);
     else html = viewNotFound();
     main.innerHTML = html;
     lazyVideos();
+    fillReviews();
     const head = headFor(a, b);
     if (SIMPLE_TITLES[a]) head.title = `${t(SIMPLE_TITLES[a])} – ${STORE.name}`;
     else if (a === 'search') head.title = `${t('Search')} – ${STORE.name}`;
@@ -929,6 +994,7 @@
   });
   document.addEventListener('submit', e => {
     if (e.target.id === 'bank-form') { e.preventDefault(); placeBankOrder(e.target); return; }
+    if (e.target.id === 'review-form') { e.preventDefault(); sendReview(e.target); return; }
     if (e.target.id === 'search-form') {
       e.preventDefault(); const q = document.getElementById('search-input').value.trim();
       navigate(q ? '/search?q=' + encodeURIComponent(q) : '/shop');
