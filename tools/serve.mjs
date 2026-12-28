@@ -23,7 +23,7 @@ import { randomBytes } from 'node:crypto';
 import { extname, join, resolve, sep } from 'node:path';
 import { buildCatalogue, writeCatalogue } from './build-data.mjs';
 import { hasPassword, checkPassword, setPassword, MIN_LENGTH } from './auth.mjs';
-import { stripeConfig, stripeMode, createCheckoutSession, getSession as getStripeSession, verifyWebhook } from './stripe.mjs';
+import { EU_COUNTRIES, stripeConfig, stripeMode, createCheckoutSession, getSession as getStripeSession, verifyWebhook } from './stripe.mjs';
 import { findImages, downloadImage } from './import-images.mjs';
 import { loadSiteConfig, renderPage, robotsTxt, sitemapXml } from './seo.mjs';
 
@@ -168,6 +168,32 @@ async function saveCatalogue(csv) {
   return { count: result.products.length, categories: result.categories, warnings: result.warnings, skipped: result.errors, backup };
 }
 
+// Prices a cart from the catalogue (never from the browser). Returns { lines, total } or { code, body }.
+function priceCart(items, expectedTotal) {
+  const fail = (code, body) => ({ code, body });
+  if (!Array.isArray(items) || !items.length || items.length > 50) return fail(400, { error: 'Your cart is empty.' });
+  const lines = [];
+  for (const it of items) {
+    const p = bySlug(String(it.slug || ''));
+    const q = Number(it.qty);
+    if (!p) return fail(409, { error: 'A product in your cart is no longer available. Please review your cart.', refresh: true });
+    if (!Number.isInteger(q) || q < 1 || q > 99) return fail(400, { error: 'Invalid quantity.' });
+    // Products with options are priced per option, taken from the catalogue, never from the browser.
+    const opts = p.options || [];
+    if (opts.length) {
+      const o = opts.find(x => x.key === String(it.option || ''));
+      if (!o) return fail(409, { error: `Please choose a ${(p.optionName || 'size').toLowerCase()} for ${p.name}.`, refresh: true });
+      lines.push({ name: `${p.name} – ${o.label}`, unitAmount: Math.round(o.price * 100), quantity: q, productId: `${p.slug}:${o.key}` });
+      continue;
+    }
+    if (p.isRange) return fail(409, { error: `${p.name} can't be bought online yet. Please contact us to order.`, refresh: true });
+    lines.push({ name: p.name, unitAmount: Math.round(p.min * 100), quantity: q, productId: p.slug });
+  }
+  const total = lines.reduce((s, l) => s + l.unitAmount * l.quantity, 0);
+  if (Number.isInteger(expectedTotal) && expectedTotal !== total) return fail(409, { error: 'Prices have changed since you added these items. Please review your cart.', refresh: true });
+  return { lines, total };
+}
+
 // ---------- public store API ----------
 async function storeApi(req, res, path) {
   const ip = clientIp(req);
@@ -180,26 +206,9 @@ async function storeApi(req, res, path) {
     if (stripeMode(stripeConfig().secretKey) === 'off') return json(res, 503, { error: "Online payment isn't available yet." });
     if (tooMany(ip)) return json(res, 429, { error: 'Too many requests. Please wait a minute and try again.' });
     const { items, expectedTotal } = await readJSON(req, 20000);
-    if (!Array.isArray(items) || !items.length || items.length > 50) return json(res, 400, { error: 'Your cart is empty.' });
-    const lines = [];
-    for (const it of items) {
-      const p = bySlug(String(it.slug || ''));
-      const q = Number(it.qty);
-      if (!p) return json(res, 409, { error: 'A product in your cart is no longer available. Please review your cart.', refresh: true });
-      if (!Number.isInteger(q) || q < 1 || q > 99) return json(res, 400, { error: 'Invalid quantity.' });
-      // Products with options are priced per option, taken from the catalogue, never from the browser.
-      const opts = p.options || [];
-      if (opts.length) {
-        const o = opts.find(x => x.key === String(it.option || ''));
-        if (!o) return json(res, 409, { error: `Please choose a ${(p.optionName || 'size').toLowerCase()} for ${p.name}.`, refresh: true });
-        lines.push({ name: `${p.name} – ${o.label}`, unitAmount: Math.round(o.price * 100), quantity: q, productId: `${p.slug}:${o.key}` });
-        continue;
-      }
-      if (p.isRange) return json(res, 409, { error: `${p.name} can't be bought online yet. Please contact us to order.`, refresh: true });
-      lines.push({ name: p.name, unitAmount: Math.round(p.min * 100), quantity: q, productId: p.slug });
-    }
-    const total = lines.reduce((s, l) => s + l.unitAmount * l.quantity, 0);
-    if (Number.isInteger(expectedTotal) && expectedTotal !== total) return json(res, 409, { error: 'Prices have changed since you added these items. Please review your cart.', refresh: true });
+    const priced = priceCart(items, expectedTotal);
+    if (priced.code) return json(res, priced.code, priced.body);
+    const { lines } = priced;
     try {
       const s = await createCheckoutSession({ lines, baseUrl: baseUrl(req) });
       return json(res, 200, { url: s.url });
@@ -207,6 +216,39 @@ async function storeApi(req, res, path) {
       console.error('Stripe checkout error:', e.message);
       return json(res, 502, { error: "We couldn't start the payment. Please try again in a moment." });
     }
+  }
+  // Bank transfer: the order is saved as awaiting payment; the shop sends its bank details afterwards.
+  if (path === '/api/bank-order' && req.method === 'POST') {
+    const origin = req.headers.origin;
+    if (origin && !allowedOrigins.has(origin)) return json(res, 403, { error: 'Forbidden' });
+    if (!site.store.bankTransfer?.enabled) return json(res, 503, { error: "Bank transfer isn't available." });
+    if (tooMany('bank:' + ip, 20, 10 * 60000)) return json(res, 429, { error: 'Too many attempts from this connection. Please wait a few minutes or contact us.' });
+    const b = await readJSON(req, 20000);
+    if (b.website) return json(res, 400, { error: 'Your order could not be placed.' }); // spam trap: a hidden field people never fill in
+    const priced = priceCart(b.items, b.expectedTotal);
+    if (priced.code) return json(res, priced.code, priced.body);
+    const c = b.customer || {}, a = b.address || {};
+    const str = (v, max) => typeof v === 'string' ? v.trim().replace(/\s+/g, ' ').slice(0, max) : '';
+    const cust = { name: str(c.name, 100), email: str(c.email, 200).toLowerCase(), phone: str(c.phone, 40) };
+    const addr = { line1: str(a.line1, 200), line2: str(a.line2, 200), postal_code: str(a.postal_code, 20), city: str(a.city, 100), country: str(a.country, 2).toUpperCase() };
+    const bad = [];
+    if (cust.name.length < 2) bad.push('your name');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(cust.email)) bad.push('a valid email address');
+    if (addr.line1.length < 3) bad.push('your street address');
+    if (!addr.postal_code) bad.push('your postcode');
+    if (!addr.city) bad.push('your town or city');
+    if (!EU_COUNTRIES.includes(addr.country)) bad.push('a delivery country in the EU');
+    if (b.terms !== true) bad.push('your agreement to the terms and conditions');
+    if (bad.length) return json(res, 400, { error: 'Please enter ' + bad.join(', ') + '.' });
+    if (tooMany('bankok:' + ip, 5, 60 * 60000)) return json(res, 429, { error: 'Too many orders from this connection in the last hour. Please contact us to place more orders.' });
+    const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rnd = randomBytes(5);
+    const ref = 'BT-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + [...rnd].map(x => ALPHA[x % ALPHA.length]).join('');
+    const order = { id: ref, ref, created: new Date().toISOString(), mode: 'bank', method: 'bank_transfer', status: 'awaiting_payment',
+      total: priced.total, subtotal: priced.total, currency: 'eur', shipping: null, tax: null, customer: cust,
+      shippingAddress: addr, shippingName: cust.name, note: str(b.note, 1000),
+      items: priced.lines.map(l => ({ name: l.name, quantity: l.quantity, amount: l.unitAmount * l.quantity })) };
+    await saveOrder(order);
+    return json(res, 200, { ref, total: order.total, email: cust.email, items: order.items });
   }
   if (path === '/api/order' && req.method === 'GET') {
     const id = new URL(req.url, 'http://x').searchParams.get('session_id') || '';
@@ -285,6 +327,15 @@ async function admin(req, res, path) {
   }
   if (path === '/admin/api/orders' && req.method === 'GET') {
     return json(res, 200, { orders: await readOrders() });
+  }
+  if (path === '/admin/api/orders/status' && req.method === 'POST') {
+    const { id, status } = await readJSON(req, 2000);
+    if (!['awaiting_payment', 'paid', 'cancelled'].includes(status)) return json(res, 400, { error: 'Invalid status' });
+    const o = (await readOrders()).find(x => x.id === id);
+    if (!o) return json(res, 404, { error: 'Order not found' });
+    if (o.mode !== 'bank') return json(res, 400, { error: 'Only bank transfer orders can be changed here; card payments are managed in Stripe.' });
+    await saveOrder({ id, status, statusChanged: new Date().toISOString() });
+    return json(res, 200, { id, status });
   }
   const img = path.match(/^\/admin\/api\/images\/([^/]+)$/);
   if (img && req.method === 'PUT') {

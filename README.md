@@ -84,6 +84,13 @@ Never put keys in the code or commit them. Set them only in the host's environme
 - When payment succeeds, Stripe calls the webhook and the order is saved to `data/orders.json` in storage. The order appears in the admin page, where you can also download all orders as CSV. That file contains customers' personal data, so keep it private and include it in your privacy policy.
 - After paying, the customer returns to an order confirmation page and their cart is emptied.
 
+**Bank transfer** (set up in `js/config.js` under `bankTransfer`):
+
+- At checkout the customer can choose bank transfer instead of card. They enter their name, email and EU delivery address and place the order. The server prices it from the catalogue, gives it a reference such as `BT-261228-K7QXM`, and saves it to `data/orders.json` as **Awaiting transfer**.
+- While the bank fields in `js/config.js` are empty, the customer is told the bank details will follow by email. In the admin **Orders** list, **Email bank details** opens a ready-made email with the order, total and reference; fill in your bank details if they aren't in the config yet. Once `iban` (and `accountName`, `bic`) are filled in, the confirmation page shows them too.
+- When the money arrives, click **Mark paid**; unpaid orders can be **Cancelled**. No emails are sent automatically for bank transfer orders, so check the Orders list for new ones.
+- Limits: 20 attempts per 10 minutes and 5 orders per hour from one connection, plus a hidden spam-trap field.
+
 ## Admin page
 
 - **Launch checklist:** what's still missing before going live.

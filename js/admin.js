@@ -152,6 +152,8 @@
       [pay.automaticTax ? 'done' : 'warn', 'VAT', pay.automaticTax ? 'Stripe Tax calculates VAT at checkout.' : 'Prices are charged as listed. Check with your accountant whether they include VAT, or enable Stripe Tax (STRIPE_AUTOMATIC_TAX=1).'],
       [missingBiz.length ? 'todo' : 'done', 'Business details', missingBiz.length ? `Missing in js/config.js: ${missingBiz.join(', ')}.` : 'Shown on the Contact and Legal notice pages.'],
       [missingPages.length ? 'todo' : 'done', 'Legal pages', missingPages.length ? `Still empty in js/pages.js: ${missingPages.join(', ')}.` : 'All written.'],
+      ...(window.STORE && window.STORE.bankTransfer && window.STORE.bankTransfer.enabled ? [[window.STORE.bankTransfer.iban ? 'done' : 'warn', 'Bank transfer',
+        window.STORE.bankTransfer.iban ? 'Offered at checkout; your bank details are shown to the customer after ordering.' : 'Offered at checkout. Your bank details aren\'t in js/config.js yet, so use "Email bank details" on each order below, or add them to show them automatically.']] : []),
       [location.protocol === 'https:' ? 'done' : 'warn', 'HTTPS', location.protocol === 'https:' ? 'This admin is served over HTTPS.' : "You're on HTTP, which is fine on this computer. The public store must use HTTPS."],
       [noImg ? 'warn' : 'done', 'Product images', noImg ? `${noImg} product(s) have no image.` : 'Every product has an image.'],
       [ranged ? 'warn' : 'done', 'Products with options', ranged ? `${ranged} product(s) have a price range but no options, so they can't be bought online. Add an options column, e.g. 2 m=448.50; 3 m=487.50.` : 'Every product can be bought online.'],
@@ -171,18 +173,46 @@
     $('orders').innerHTML = o.length ? `<div class="table-wrap"><table class="admin-table">
       <thead><tr><th>Date</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Delivery address</th></tr></thead>
       <tbody>${o.map(x => `<tr>
-        <td>${esc(new Date(x.created).toLocaleString())}${x.mode === 'test' ? '<br><span class="status test">Test</span>' : ''}</td>
+        <td>${esc(new Date(x.created).toLocaleString())}${x.mode === 'test' ? '<br><span class="status test">Test</span>' : ''}${x.mode === 'bank' ? `<br><small>Bank transfer</small><br><b>${esc(x.ref)}</b>` : ''}</td>
         <td>${esc(x.customer.name)}<br><small>${esc(x.customer.email)}${x.customer.phone ? '<br>' + esc(x.customer.phone) : ''}</small></td>
         <td><ul class="order-items">${x.items.map(i => `<li>${i.quantity} × ${esc(i.name)}</li>`).join('')}</ul></td>
         <td>${fmtMoney(x.total, x.currency)}${x.shipping ? `<br><small>incl. ${fmtMoney(x.shipping, x.currency)} shipping</small>` : ''}</td>
-        <td><span class="status ${x.status === 'paid' ? 'new' : 'removed'}">${esc(x.status)}</span></td>
-        <td>${esc(x.shippingName)}${x.shippingName ? '<br>' : ''}<small>${addr(x.shippingAddress)}</small></td></tr>`).join('')}</tbody></table></div>`
+        <td><span class="status ${x.status === 'paid' ? 'new' : x.status === 'awaiting_payment' ? 'test' : 'removed'}">${esc(STATUS_LABEL[x.status] || x.status)}</span>${x.mode === 'bank' ? bankActions(x) : ''}</td>
+        <td>${esc(x.shippingName)}${x.shippingName ? '<br>' : ''}<small>${addr(x.shippingAddress)}</small>${x.note ? `<br><small><b>Note:</b> ${esc(x.note)}</small>` : ''}</td></tr>`).join('')}</tbody></table></div>`
       : '<p>No orders yet. Paid orders appear here, and Stripe also emails you about each payment (turn this on under Settings → Notifications in Stripe).</p>';
   }
+  const STATUS_LABEL = { paid: 'Paid', awaiting_payment: 'Awaiting transfer', cancelled: 'Cancelled', unpaid: 'Unpaid' };
+  const fmtEur = c => c == null ? '' : new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }).format(c / 100);
+  // A ready-to-send email with the bank details (from js/config.js, or placeholders to fill in).
+  function bankMailto(x) {
+    const bt = (window.STORE && window.STORE.bankTransfer) || {}, shop = (window.STORE && window.STORE.name) || 'our shop';
+    const lines = [
+      `Hello ${x.customer.name},`, '', `Thank you for your order ${x.ref} at ${shop}.`, '',
+      'Items:', ...x.items.map(i => `  ${i.quantity} x ${i.name}: ${fmtEur(i.amount)}`), '',
+      `Total to pay: ${fmtEur(x.total)}`, '', 'Please transfer the amount to:',
+      `  Account holder: ${bt.accountName || '[account holder]'}`, `  IBAN: ${bt.iban || '[IBAN]'}`, `  BIC: ${bt.bic || '[BIC]'}`,
+      ...(bt.bankName ? [`  Bank: ${bt.bankName}`] : []), `  Payment reference: ${x.ref}`, '',
+      bt.paymentDays ? `Please pay within ${bt.paymentDays} days. We send your order as soon as the payment arrives.` : 'We send your order as soon as the payment arrives.',
+      '', 'Kind regards,', shop,
+    ];
+    return 'mailto:' + encodeURIComponent(x.customer.email) + '?subject=' + encodeURIComponent(`Your order ${x.ref}: bank transfer details`) + '&body=' + encodeURIComponent(lines.join('\n'));
+  }
+  const bankActions = x => `<div class="order-actions"><a class="btn ghost sm" href="${esc(bankMailto(x))}">Email bank details</a>
+    ${x.status !== 'paid' ? `<button class="btn ghost sm" type="button" data-order-status="paid" data-order="${esc(x.id)}">Mark paid</button>` : ''}
+    ${x.status === 'awaiting_payment' ? `<button class="btn ghost sm" type="button" data-order-status="cancelled" data-order="${esc(x.id)}">Cancel</button>` : ''}
+    ${x.status !== 'awaiting_payment' ? `<button class="link-btn" type="button" data-order-status="awaiting_payment" data-order="${esc(x.id)}">Set back to awaiting</button>` : ''}</div>`;
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-order-status]'); if (!b) return;
+    const st = b.dataset.orderStatus, id = b.dataset.order;
+    if (st === 'cancelled' && !confirm(`Cancel order ${id}?`)) return;
+    b.disabled = true;
+    try { await api('/admin/api/orders/status', { method: 'POST', body: JSON.stringify({ id, status: st }), headers: { 'Content-Type': 'application/json' } }); toast(`${id}: ${STATUS_LABEL[st]}`); await loadOrders(); }
+    catch (err) { b.disabled = false; toast('Could not update the order: ' + err.message); }
+  });
   function ordersCSV() {
-    const cols = ['date', 'mode', 'status', 'name', 'email', 'phone', 'items', 'total_eur', 'shipping_eur', 'ship_to', 'address', 'stripe_session'];
+    const cols = ['date', 'mode', 'reference', 'status', 'name', 'email', 'phone', 'items', 'total_eur', 'shipping_eur', 'ship_to', 'address', 'stripe_session'];
     const rows = (state.orders || []).map(x => ({
-      date: x.created, mode: x.mode, status: x.status, name: x.customer.name, email: x.customer.email, phone: x.customer.phone,
+      date: x.created, mode: x.mode, reference: x.ref || '', status: x.status, name: x.customer.name, email: x.customer.email, phone: x.customer.phone,
       items: x.items.map(i => `${i.quantity} x ${i.name}`).join('; '), total_eur: x.total != null ? (x.total / 100).toFixed(2) : '',
       shipping_eur: x.shipping != null ? (x.shipping / 100).toFixed(2) : '', ship_to: x.shippingName,
       address: x.shippingAddress ? [x.shippingAddress.line1, x.shippingAddress.line2, x.shippingAddress.postal_code, x.shippingAddress.city, x.shippingAddress.country].filter(Boolean).join(', ') : '',

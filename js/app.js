@@ -338,14 +338,22 @@
       live: '',
     }[checkoutMode] || '';
     const canPay = checkoutMode === 'test' || checkoutMode === 'live';
+    const bank = !!(STORE.bankTransfer && STORE.bankTransfer.enabled);
+    const method = state.payMethod && ((state.payMethod === 'card' && canPay) || (state.payMethod === 'bank' && bank)) ? state.payMethod : canPay || !bank ? 'card' : 'bank';
+    const choose = bank ? `<fieldset class="pay-methods"><legend>Payment method</legend>
+        <label class="check"><input type="radio" name="paymethod" value="card"${method === 'card' ? ' checked' : ''}${canPay ? '' : ' disabled'}> <span><b>Card and other online payment</b> (Stripe)${canPay ? '' : ' – not available yet'}</span></label>
+        <label class="check"><input type="radio" name="paymethod" value="bank"${method === 'bank' ? ' checked' : ''}> <span><b>Bank transfer</b>: place your order now and pay by transfer. We'll email you our bank details and your payment reference.</span></label>
+      </fieldset>` : '';
     return `${crumbs([['Home', '/'], ['Cart', '/cart'], ['Checkout']])}
       <div class="wrap page">
         <h1>Checkout</h1>
-        ${status}
+        ${method === 'card' ? status : ''}
         <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>
           ${lines.map(l => `<tr><td>${esc(l.p.name)}${optLine(l)}</td><td>${l.qty}</td><td>${money(l.line)}</td></tr>`).join('')}
           <tr><td colspan="2">Shipping</td><td>Calculated on the next page</td></tr>
           <tr><th colspan="2">Subtotal</th><th>${money(cartTotal())}</th></tr></tbody></table></div>
+        ${choose}
+        <div id="pay-card"${method === 'card' ? '' : ' hidden'}>
         <p class="hint" style="margin-top:1rem">You'll enter your delivery address and pay on Stripe's secure payment page. We deliver to EU countries.
           By paying you agree to our <a href="/terms">terms and conditions</a>; see also our <a href="/returns">returns policy</a> and <a href="/privacy">privacy policy</a>.</p>
         <p id="checkout-error" class="notice err" role="alert" hidden></p>
@@ -353,7 +361,90 @@
           <a class="btn ghost" href="/cart">Back to cart</a>
           <button class="btn" id="pay-btn" type="button"${canPay ? '' : ' disabled'}>Continue to secure payment</button>
         </div>
+        </div>
+        ${bank ? bankForm(method === 'bank') : ''}
       </div>`;
+  }
+
+  const EU = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
+  const countryName = (() => { try { const d = new Intl.DisplayNames(['en'], { type: 'region' }); return c => d.of(c); } catch { return c => c; } })();
+  function bankForm(show) {
+    const f = (id, label, attrs = '', full = false) => `<div class="field${full ? ' full' : ''}"><label for="bt-${id}">${label}</label><input id="bt-${id}" name="${id}" ${attrs}></div>`;
+    const countries = EU.map(c => [c, countryName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
+    return `<form id="bank-form" class="bank-form" novalidate${show ? '' : ' hidden'}>
+      <h2>Your details</h2>
+      <div class="fields">
+        ${f('name', 'Full name', 'required autocomplete="name" maxlength="100"', true)}
+        ${f('email', 'Email', 'type="email" required autocomplete="email" maxlength="200"')}
+        ${f('phone', 'Phone <small>(optional)</small>', 'type="tel" autocomplete="tel" maxlength="40"')}
+      </div>
+      <h2>Delivery address</h2>
+      <div class="fields">
+        ${f('line1', 'Street and house number', 'required autocomplete="address-line1" maxlength="200"', true)}
+        ${f('line2', 'Apartment, building, etc. <small>(optional)</small>', 'autocomplete="address-line2" maxlength="200"', true)}
+        ${f('postal_code', 'Postcode', 'required autocomplete="postal-code" maxlength="20"')}
+        ${f('city', 'Town or city', 'required autocomplete="address-level2" maxlength="100"')}
+        <div class="field full"><label for="bt-country">Country</label><select id="bt-country" name="country" required autocomplete="country">
+          <option value="">Choose a country</option>${countries.map(([c, n]) => `<option value="${c}">${esc(n)}</option>`).join('')}</select></div>
+        <div class="field full"><label for="bt-note">Note for your order <small>(optional)</small></label><textarea id="bt-note" name="note" rows="3" maxlength="1000"></textarea></div>
+      </div>
+      <div class="hp" aria-hidden="true"><label for="bt-website">Leave this empty</label><input id="bt-website" name="website" tabindex="-1" autocomplete="off"></div>
+      <p class="hint">After you place the order we'll email you our bank details and your payment reference.${STORE.bankTransfer.paymentDays ? ` Please pay within ${+STORE.bankTransfer.paymentDays} days.` : ''} We send your order once the payment has arrived. Any delivery costs will be confirmed in that email.</p>
+      <label class="check terms"><input type="checkbox" name="terms" required> <span>I have read and agree to the <a href="/terms">terms and conditions</a> and the <a href="/returns">returns policy</a>. See our <a href="/privacy">privacy policy</a> for how we use your details.</span></label>
+      <p id="bank-error" class="notice err" role="alert" hidden></p>
+      <div class="buy">
+        <a class="btn ghost" href="/cart">Back to cart</a>
+        <button class="btn" type="submit" id="bank-btn">Place order with obligation to pay</button>
+      </div>
+    </form>`;
+  }
+  async function placeBankOrder(form) {
+    const err = document.getElementById('bank-error'), btn = document.getElementById('bank-btn');
+    const v = n => (form.elements[n] && form.elements[n].value || '').trim();
+    const missing = [...form.querySelectorAll('[required]')].filter(el => el.type === 'checkbox' ? !el.checked : !el.value.trim());
+    if (missing.length || (v('email') && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')))) {
+      err.textContent = missing.some(el => el.type === 'checkbox') && missing.length === 1 ? 'Please agree to the terms and conditions to place your order.' : 'Please fill in the highlighted fields.';
+      form.querySelectorAll('[required]').forEach(el => el.setAttribute('aria-invalid', String(missing.includes(el) || (el.name === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(el.value.trim())))));
+      err.hidden = false; (missing[0] || form.elements.email).focus(); return;
+    }
+    btn.disabled = true; btn.textContent = 'Placing your order…'; err.hidden = true;
+    try {
+      const res = await fetch('/api/bank-order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+        items: state.cart.map(i => ({ slug: byId[i.id].slug, option: i.opt || undefined, qty: i.qty })), expectedTotal: Math.round(cartTotal() * 100),
+        customer: { name: v('name'), email: v('email'), phone: v('phone') },
+        address: { line1: v('line1'), line2: v('line2'), postal_code: v('postal_code'), city: v('city'), country: v('country') },
+        note: v('note'), website: v('website'), terms: form.elements.terms.checked,
+      }) });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok || !d.ref) throw Object.assign(new Error(d.error || "We couldn't place your order. Please try again."), { refresh: d.refresh });
+      try { sessionStorage.setItem('last_bank_order', JSON.stringify(d)); } catch { /* private mode */ }
+      state.lastBankOrder = d; state.cart = []; save('cart'); renderDrawer();
+      navigate('/order-received');
+    } catch (e) {
+      err.textContent = e.message + (e.refresh ? ' Reload the page to get the latest products and prices.' : '');
+      err.hidden = false; btn.disabled = false; btn.textContent = 'Place order with obligation to pay';
+    }
+  }
+  function viewOrderReceived() {
+    document.title = `Order received – ${STORE.name}`;
+    let d = state.lastBankOrder;
+    if (!d) try { d = JSON.parse(sessionStorage.getItem('last_bank_order') || 'null'); } catch { d = null; }
+    if (!d) return `${crumbs([['Home', '/'], ['Order received']])}<div class="wrap page"><h1>Order received</h1><p>We couldn't find your order details on this device. Your confirmation and our bank details are sent by email. Questions? <a href="/contact">Contact us</a>.</p></div>`;
+    const bt = STORE.bankTransfer || {};
+    const details = bt.iban ? `<div class="bank-details"><h2>Pay by bank transfer</h2><table><tbody>
+        ${bt.accountName ? `<tr><th>Account holder</th><td>${esc(bt.accountName)}</td></tr>` : ''}
+        <tr><th>IBAN</th><td>${esc(bt.iban)}</td></tr>
+        ${bt.bic ? `<tr><th>BIC</th><td>${esc(bt.bic)}</td></tr>` : ''}${bt.bankName ? `<tr><th>Bank</th><td>${esc(bt.bankName)}</td></tr>` : ''}
+        <tr><th>Amount</th><td>${money(d.total / 100)}</td></tr><tr><th>Payment reference</th><td><b>${esc(d.ref)}</b></td></tr></tbody></table>
+        <p class="hint">Please use the payment reference so we can match your transfer${bt.paymentDays ? `, and pay within ${+bt.paymentDays} days` : ''}.</p></div>`
+      : `<p>We'll email our bank details and your payment reference to <b>${esc(d.email)}</b> shortly. Please use the reference <b>${esc(d.ref)}</b> with your transfer${bt.paymentDays ? ` and pay within ${+bt.paymentDays} days` : ''}.</p>`;
+    return `${crumbs([['Home', '/'], ['Order received']])}<div class="wrap page"><h1>Thank you for your order</h1>
+      <p class="notice ok">Your order <b>${esc(d.ref)}</b> has been received and is awaiting payment by bank transfer. We send it as soon as your payment arrives.</p>
+      ${details}
+      <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>Product</th><th>Qty</th><th>Amount</th></tr></thead><tbody>
+        ${(d.items || []).map(i => `<tr><td>${esc(i.name)}</td><td>${i.quantity}</td><td>${money(i.amount / 100)}</td></tr>`).join('')}
+        <tr><th colspan="2">Total</th><th>${money(d.total / 100)}</th></tr></tbody></table></div>
+      <p style="margin-top:1.5rem"><a class="btn" href="/shop">Continue shopping</a></p></div>`;
   }
 
   async function startPayment(btn) {
@@ -462,6 +553,7 @@
     else if (a === 'wishlist') html = viewWishlist();
     else if (a === 'compare') html = viewCompare();
     else if (a === 'order-complete') html = viewOrderComplete(params);
+    else if (a === 'order-received') html = viewOrderReceived();
     else if (PAGE_TITLES[a]) html = viewInfoPage(a);
     else html = viewNotFound();
     main.innerHTML = html;
@@ -618,6 +710,11 @@
       if (t.dataset.param === 'sort' && t.value === 'default') params.delete('sort');
       navigate(setParams('/' + parts.join('/'), params));
     } else if (t.dataset.cartQty) setQty(t.dataset.cartQty, t.value);
+    else if (t.name === 'paymethod') {
+      state.payMethod = t.value;
+      document.getElementById('pay-card').hidden = t.value !== 'card';
+      document.getElementById('bank-form').hidden = t.value !== 'bank';
+    }
     else if (t.dataset.optSelect !== undefined) {
       const p = bySlug[parseHash().parts[1]], o = optOf(p, t.value), el = document.getElementById('opt-price');
       if (o && el) el.textContent = money(o.price);
@@ -625,6 +722,7 @@
     else if (t.id === 'qty') t.value = Math.max(1, Math.min(99, parseInt(t.value, 10) || 1));
   });
   document.addEventListener('submit', e => {
+    if (e.target.id === 'bank-form') { e.preventDefault(); placeBankOrder(e.target); return; }
     if (e.target.id === 'search-form') {
       e.preventDefault(); const q = document.getElementById('search-input').value.trim();
       navigate(q ? '/search?q=' + encodeURIComponent(q) : '/shop');

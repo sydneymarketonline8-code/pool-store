@@ -15,4 +15,16 @@ window.STORE = {
     vatNumber: '',     // EU VAT number
     registration: '',  // company registration number (e.g. KvK, Handelsregister), if any
   },
+
+  // Bank transfer at checkout. Orders are saved as "awaiting transfer" in the admin Orders list.
+  // While the bank fields are empty, customers are told the bank details will be emailed to them;
+  // once filled in, they are also shown on the order confirmation page with the payment reference.
+  bankTransfer: {
+    enabled: true,
+    accountName: '',   // account holder
+    iban: '',
+    bic: '',
+    bankName: '',
+    paymentDays: 7,    // how many days customers have to pay
+  },
 };

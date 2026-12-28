@@ -9,7 +9,7 @@ const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' 
 const money = n => eur.format(n);
 const PAGE_TITLES = { about: 'About', contact: 'Contact', terms: 'Terms and conditions', returns: 'Returns and right of withdrawal',
   shipping: 'Shipping and delivery', privacy: 'Privacy policy', imprint: 'Legal notice' };
-const NOINDEX = new Set(['cart', 'checkout', 'wishlist', 'compare', 'search', 'order-complete']);
+const NOINDEX = new Set(['cart', 'checkout', 'wishlist', 'compare', 'search', 'order-complete', 'order-received']);
 
 // Reads js/config.js and js/pages.js (browser files) to get the store name, business details and page texts.
 export function loadSiteConfig(root) {
@@ -107,7 +107,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
     if (!pages[a] && !['contact', 'imprint'].includes(a)) robots = 'noindex,follow'; // don't index empty pages
     content = `<h1>${esc(PAGE_TITLES[a])}</h1>`;
   } else if (NOINDEX.has(a) && parts.length === 1) {
-    title = `${{ cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', search: 'Search', 'order-complete': 'Order complete' }[a]} – ${name}`;
+    title = `${{ cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', search: 'Search', 'order-complete': 'Order complete', 'order-received': 'Order received' }[a]} – ${name}`;
     robots = 'noindex,follow';
   } else notFound();
 
@@ -147,6 +147,7 @@ Disallow: /wishlist
 Disallow: /compare
 Disallow: /search
 Disallow: /order-complete
+Disallow: /order-received
 
 Sitemap: ${base}/sitemap.xml
 `;

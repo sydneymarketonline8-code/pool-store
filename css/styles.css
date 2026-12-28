@@ -280,3 +280,24 @@ th { background: var(--soft); font-size: .9rem; }
 .opt-price b { font-size: 1.15rem; color: var(--brand-dark); }
 .opt-one { margin: 1rem 0 .25rem; }
 .item-cell small, .drawer-items small, .page td small { color: var(--muted); }
+/* Payment method choice and bank transfer form */
+.pay-methods { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; margin: 1.5rem 0 0; }
+.pay-methods legend { font-weight: 700; padding: 0 .35rem; }
+.pay-methods .check, .bank-form .check { display: flex; gap: .6rem; align-items: flex-start; padding: .4rem 0; cursor: pointer; }
+.pay-methods .check input, .bank-form .check input { margin-top: .3rem; }
+.pay-methods input:disabled + span { color: var(--muted); }
+.bank-form { margin-top: 1.5rem; max-width: 720px; }
+.bank-form h2 { font-size: 1.15rem; margin: 1.25rem 0 .5rem; }
+.bank-form .fields { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem 1rem; }
+.bank-form .field { display: flex; flex-direction: column; gap: .3rem; }
+.bank-form .field.full { grid-column: 1 / -1; }
+.bank-form label { font-weight: 600; }
+.bank-form label small { font-weight: 400; color: var(--muted); }
+.bank-form input:not([type=checkbox]), .bank-form select, .bank-form textarea { padding: .65rem .75rem; border: 1px solid #b9c7cf; border-radius: 8px; font: inherit; width: 100%; background: #fff; }
+.bank-form [aria-invalid="true"] { border-color: var(--danger); outline: 1px solid var(--danger); }
+.bank-form .terms { margin-top: .75rem; }
+.bank-form .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.bank-details { border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.25rem; margin-top: 1.25rem; background: var(--soft); }
+.bank-details h2 { font-size: 1.15rem; margin: 0 0 .5rem; }
+.bank-details th { text-align: left; padding-right: 1.5rem; }
+@media (max-width: 600px) { .bank-form .fields { grid-template-columns: 1fr; } }
