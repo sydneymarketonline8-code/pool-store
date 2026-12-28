@@ -76,6 +76,30 @@
 #password-dialog h2 { margin-bottom: .25rem; }
 .hint { color: var(--muted); font-size: .88rem; margin: .25rem 0; }
 .dialog-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: .75rem; }
+.links-controls { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; margin: .75rem 0; }
+.links-controls .check, .modes.inline .check { display: inline-flex; gap: .4rem; align-items: center; cursor: pointer; }
+.modes.inline { margin: 0; display: flex; gap: 1rem; flex-wrap: wrap; }
+.modes.inline .check input { margin-top: 0; }
+.links-list { display: flex; flex-direction: column; gap: .75rem; }
+.link-item { border: 1px solid var(--line); border-radius: var(--radius); padding: .85rem 1rem; }
+.link-head { display: flex; justify-content: space-between; gap: .75rem; flex-wrap: wrap; align-items: flex-start; }
+.link-head small { color: var(--muted); }
+.link-head a { font-size: .88rem; word-break: break-all; }
+.link-msg { margin: .5rem 0 0; font-size: .9rem; color: var(--muted); }
+.cands { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: .6rem; margin-top: .75rem; }
+.cand { position: relative; display: flex; flex-direction: column; gap: .25rem; border: 2px solid var(--line); border-radius: 8px; padding: .35rem; cursor: pointer; font-size: .75rem; color: var(--muted); background: #fff; }
+.cand:has(input:checked) { border-color: var(--brand); background: #e3f1f5; }
+.cand input { position: absolute; top: .5rem; left: .5rem; width: 18px; height: 18px; }
+.cand img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--soft); border-radius: 4px; }
+.cand.noprev img { visibility: hidden; }
+.cand.noprev::after { content: "No preview"; position: absolute; top: 40%; left: 0; right: 0; text-align: center; }
+.cand span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cand em { font-style: normal; font-weight: 700; color: var(--brand-dark); }
+.cand.saved { opacity: .6; cursor: default; }
+.links-foot { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; margin-top: 1rem; }
+.links-foot p { margin: 0; }
+#links-result .notice { margin-top: 1rem; }
+#links-result ul { margin: .5rem 0 0; padding-left: 1.2rem; }
 @media (max-width: 760px) {
   .admin .header-actions .btn.ghost[href] { display: none; }
   .stats { grid-template-columns: repeat(2, 1fr); }

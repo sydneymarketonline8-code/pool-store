@@ -9,12 +9,16 @@
 
   const REQUIRED = ['product_name', 'broad_product_group', 'site_categories', 'minimum_price_eur', 'maximum_price_eur'];
   const STANDARD = ['product_name', 'broad_product_group', 'site_categories', 'displayed_price_eur', 'minimum_price_eur', 'maximum_price_eur',
-    'price_is_variant_range', 'currency', 'image', 'gallery', 'source_catalog_page', 'checked_date'];
+    'price_is_variant_range', 'currency', 'image', 'gallery', 'product_url', 'source_catalog_page', 'checked_date'];
   const PRICE_DERIVED = ['displayed_price_eur', 'price_is_variant_range'];
   const MAX_IMAGE = 15 * 1024 * 1024;
   const IMG_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 
-  const state = { current: { cols: [], rows: [] }, files: [], backups: [], upload: null, uploadName: '', images: [], filter: 'all', busy: false };
+  const state = { current: { cols: [], rows: [] }, files: [], backups: [], upload: null, uploadName: '', images: [], filter: 'all', busy: false,
+    links: new Map(), linkItems: [], linksBusy: false };
+  const splitList = s => (s || '').split(';').map(x => x.trim()).filter(Boolean);
+  const linksOf = r => (r.product_url || '').split(/[;\s]+/).map(x => x.trim()).filter(Boolean);
+  const isExternal = u => /^https?:\/\//i.test(u);
 
   // ---------- CSV ----------
   function parseCSV(text) {
@@ -127,7 +131,7 @@
       $('server-error').hidden = false;
       $('server-error').innerHTML = `Can't reach the admin server (${esc(e.message)}). Start it with <code>node tools/serve.mjs</code> and open this page from <code>http://127.0.0.1:5173/admin.html</code>.`;
     }
-    renderStats(); renderBackups(); render();
+    renderStats(); renderBackups(); render(); renderLinks();
   }
 
   // ---------- launch checklist ----------
@@ -199,6 +203,7 @@
     if (!isNaN(min) && !isNaN(max) && min > max) errors.push('Minimum price is above maximum');
     if (!r.broad_product_group) warns.push('No product type');
     if (!r.site_categories) warns.push('No categories');
+    if (linksOf(r).some(u => !/^https?:\/\/[^\s]+$/i.test(u))) warns.push('product_url should be a full link starting with https://');
     return { errors, warns };
   }
   const outCols = () => {
@@ -441,6 +446,137 @@
     } finally { state.busy = false; $('progress').hidden = true; render(); }
   }
 
+  // ---------- images from product links ----------
+  // state.links: product key -> { status, message, cands: [{ url, sel, saved, fromCsv }] }
+  function linkEntry(k) { if (!state.links.has(k)) state.links.set(k, { status: 'idle', message: '', cands: [] }); return state.links.get(k); }
+  function addCand(e, url, fromCsv) { if (!e.cands.some(c => c.url === url)) e.cands.push({ url, sel: false, saved: false, fromCsv }); }
+  const shortUrl = u => { try { const x = new URL(u); return x.hostname.replace(/^www\./, '') + (x.pathname.length > 40 ? x.pathname.slice(0, 18) + '…' + x.pathname.slice(-18) : x.pathname); } catch { return u; } };
+  const hasSaved = r => [r.image, ...splitList(r.gallery)].some(x => x && !isExternal(x));
+  function renderLinks() {
+    const onlyEmpty = $('links-only-empty').checked;
+    state.linkItems = state.current.rows.map(r => {
+      const k = key(r.product_name), e = linkEntry(k);
+      [r.image, ...splitList(r.gallery)].filter(x => x && isExternal(x)).forEach(u => addCand(e, u, true));
+      return { k, row: r, e, links: linksOf(r).filter(isExternal) };
+    }).filter(it => (it.links.length || it.e.cands.length) && (!onlyEmpty || !hasSaved(it.row) || it.e.cands.some(c => c.saved)));
+    const withLinks = state.current.rows.filter(r => linksOf(r).length).length;
+    $('links-list').innerHTML = state.linkItems.length ? state.linkItems.map((it, i) => {
+      const saved = [it.row.image, ...splitList(it.row.gallery)].filter(x => x && !isExternal(x)).length;
+      const cands = it.e.cands;
+      return '<div class="link-item">' +
+        '<div class="link-head"><div><b>' + esc(it.row.product_name) + '</b> <small>' + (saved ? saved + ' saved image' + (saved === 1 ? '' : 's') : 'no saved images') + '</small><br>' +
+        it.links.map(u => '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(shortUrl(u)) + '</a>').join(' · ') + '</div>' +
+        '<div class="panel-tools">' + (it.links.length ? '<button class="btn ghost sm" type="button" data-find="' + i + '"' + (state.linksBusy || it.e.status === 'loading' ? ' disabled' : '') + '>' + (it.e.status === 'done' ? 'Find again' : 'Find images') + '</button>' : '') +
+        (cands.some(c => !c.saved) ? '<button class="btn ghost sm" type="button" data-sel="' + i + '">Select all</button><button class="btn ghost sm" type="button" data-unsel="' + i + '">Clear</button>' : '') + '</div></div>' +
+        (it.e.message ? '<p class="link-msg' + (it.e.status === 'error' ? ' issues' : '') + '">' + esc(it.e.message) + '</p>' : '') +
+        (cands.length ? '<div class="cands">' + cands.map((c, j) =>
+          '<label class="cand' + (c.saved ? ' saved' : '') + '"><input type="checkbox" data-cand="' + i + ':' + j + '"' + (c.sel ? ' checked' : '') + (c.saved || state.linksBusy ? ' disabled' : '') + '>' +
+          '<img src="' + esc(c.url) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' +
+          '<span title="' + esc(c.url) + '">' + esc(c.url.split('/').pop().split('?')[0].slice(0, 40) || shortUrl(c.url)) + '</span>' +
+          (c.saved ? '<em>Saved</em>' : c.fromCsv ? '<em>In CSV</em>' : '') + '</label>').join('') + '</div>' : '') +
+        '</div>';
+    }).join('') : '<p class="hint">' + (withLinks ? 'Every product with a link already has saved images. Untick "Only products without saved images" to see them all.'
+      : 'No products have a <code>product_url</code> yet. Download the template or the current CSV, add the links, then upload and publish it.') + '</p>';
+    $('links-find-all').disabled = state.linksBusy || !state.linkItems.some(it => it.links.length);
+    renderLinksSummary();
+  }
+  function renderLinksSummary() {
+    const n = state.linkItems.reduce((a, it) => a + it.e.cands.filter(c => c.sel && !c.saved).length, 0);
+    const p = state.linkItems.filter(it => it.e.cands.some(c => c.sel && !c.saved)).length;
+    $('links-summary').textContent = n ? n + ' image' + (n === 1 ? '' : 's') + ' selected for ' + p + ' product' + (p === 1 ? '' : 's') + '.' : 'No images selected.';
+    $('links-save').disabled = state.linksBusy || !n;
+  }
+  async function findFor(it) {
+    it.e.status = 'loading'; it.e.message = 'Looking for images…'; renderLinks();
+    const notes = []; let count = 0;
+    for (const u of it.links) {
+      try {
+        const r = await api('/admin/api/find-images', { method: 'POST', body: JSON.stringify({ url: u }), headers: { 'Content-Type': 'application/json' } });
+        r.images.forEach(x => addCand(it.e, x, false)); count += r.images.length;
+        if (!r.images.length) notes.push(shortUrl(u) + ': no images found on this page');
+      } catch (err) { if (err.status === 401) throw err; notes.push(shortUrl(u) + ': ' + err.message); }
+    }
+    it.e.status = notes.length && !count ? 'error' : 'done';
+    it.e.message = (count ? 'Found ' + count + ' image' + (count === 1 ? '' : 's') + '. Tick the ones to save.' : '') + (notes.length ? (count ? ' ' : '') + notes.join('. ') : '');
+  }
+  async function findAll() {
+    const list = state.linkItems.filter(it => it.links.length);
+    state.linksBusy = true;
+    try {
+      for (let i = 0; i < list.length; i++) {
+        setBar('links-progress', i, list.length, 'Checking page ' + (i + 1) + ' of ' + list.length);
+        await findFor(list[i]);
+      }
+    } catch { /* signed out: the login screen is shown */ }
+    finally { state.linksBusy = false; $('links-progress').hidden = true; renderLinks(); }
+  }
+  function setBar(id, done, total, label) {
+    const el = $(id); el.hidden = false;
+    el.querySelector('.bar').style.setProperty('--p', (total ? Math.round(done / total * 100) : 100) + '%');
+    el.querySelector('span').textContent = label;
+  }
+  async function saveLinked() {
+    const replace = document.querySelector('[name=linkmode]:checked').value === 'replace';
+    const jobs = state.linkItems.flatMap(it => it.e.cands.filter(c => c.sel && !c.saved).map(c => ({ it, c })));
+    if (replace && !confirm('Replace mode removes the current images of ' + new Set(jobs.map(j => j.it.k)).size + ' product(s) and uses only the selected ones. Continue?')) return;
+    state.linksBusy = true; renderLinks(); $('links-result').innerHTML = '';
+    const got = new Map(), failed = []; // product key -> [{ url, path }]
+    try {
+      for (let i = 0; i < jobs.length; i++) {
+        const { it, c } = jobs[i];
+        setBar('links-progress', i, jobs.length + 1, 'Saving image ' + (i + 1) + ' of ' + jobs.length);
+        try {
+          const r = await api('/admin/api/fetch-image', { method: 'POST', body: JSON.stringify({ url: c.url, base: slug(it.row.product_name).slice(0, 100) || 'product' }), headers: { 'Content-Type': 'application/json' } });
+          if (!got.has(it.k)) got.set(it.k, []);
+          got.get(it.k).push({ url: c.url, path: r.path, c });
+        } catch (err) { if (err.status === 401) throw err; failed.push(it.row.product_name + ' – ' + shortUrl(c.url) + ': ' + err.message); }
+      }
+      let res = null;
+      if (got.size) {
+        setBar('links-progress', jobs.length, jobs.length + 1, 'Updating catalogue');
+        const rows = state.current.rows.map(r => {
+          const g = got.get(key(r.product_name)); if (!g) return r;
+          const row = { ...r }, byUrl = new Map(g.map(x => [x.url, x.path])), paths = g.map(x => x.path);
+          let all;
+          if (replace) all = paths;
+          else {
+            const cur = [row.image, ...splitList(row.gallery)].filter(Boolean).map(x => byUrl.get(x) || x);
+            all = [...new Set([...cur, ...paths])];
+          }
+          row.image = all[0] || ''; row.gallery = all.slice(1).join('; ');
+          return row;
+        });
+        res = await api('/admin/api/catalogue', { method: 'POST', body: JSON.stringify({ csv: toCSV(outCols(), rows) }), headers: { 'Content-Type': 'application/json' } });
+        got.forEach(list => list.forEach(x => { x.c.saved = true; x.c.sel = false; }));
+      }
+      const saved = [...got.values()].reduce((a, l) => a + l.length, 0);
+      $('links-result').innerHTML = (saved ? '<p class="notice ok"><b>Saved ' + saved + ' image' + (saved === 1 ? '' : 's') + '</b> for ' + got.size + ' product' + (got.size === 1 ? '' : 's') + '. They are now stored on your server and shown in the shop.' +
+        (res && res.backup ? ' The previous CSV was backed up as <code>' + esc(res.backup) + '</code>.' : '') + ' <a href="/shop">View the shop</a></p>' : '') +
+        (failed.length ? '<div class="notice err"><b>' + failed.length + ' image' + (failed.length === 1 ? '' : 's') + ' could not be saved</b><ul>' + failed.slice(0, 30).map(f => '<li>' + esc(f) + '</li>').join('') + '</ul></div>' : '');
+      await loadCurrent();
+    } catch (err) {
+      if (err.status !== 401) $('links-result').innerHTML = '<p class="notice err"><b>Not saved:</b> ' + esc(err.message) + (got.size ? '<br>Some image files were downloaded to <code>images/</code> but not linked to products.' : '') + '</p>';
+    } finally { state.linksBusy = false; $('links-progress').hidden = true; renderLinks(); }
+  }
+  $('links-only-empty').addEventListener('change', renderLinks);
+  $('links-find-all').addEventListener('click', findAll);
+  $('links-save').addEventListener('click', saveLinked);
+  $('links-list').addEventListener('click', async e => {
+    const b = e.target.closest('[data-find], [data-sel], [data-unsel]'); if (!b) return;
+    const it = state.linkItems[+(b.dataset.find ?? b.dataset.sel ?? b.dataset.unsel)]; if (!it) return;
+    if (b.dataset.find !== undefined) { try { await findFor(it); } catch { return; } }
+    else it.e.cands.forEach(c => { if (!c.saved) c.sel = b.dataset.sel !== undefined; });
+    renderLinks();
+  });
+  $('links-list').addEventListener('change', e => {
+    const t = e.target; if (!t.dataset.cand) return;
+    const [i, j] = t.dataset.cand.split(':').map(Number);
+    const c = state.linkItems[i] && state.linkItems[i].e.cands[j]; if (!c) return;
+    c.sel = t.checked; renderLinksSummary();
+  });
+  // Hide previews that fail to load (the site may block them); they can still be selected.
+  document.addEventListener('error', e => { if (e.target.closest && e.target.closest('.cand')) e.target.closest('.cand').classList.add('noprev'); }, true);
+
   // ---------- events ----------
   async function readCSV(file) {
     if (!file) return;
@@ -475,7 +611,7 @@
   $('dl-current').addEventListener('click', () => download('products.csv', toCSV(outCols(), state.current.rows)));
   $('dl-template').addEventListener('click', () => download('products-template.csv', toCSV(STANDARD, [{
     product_name: 'Example product (delete this row)', broad_product_group: 'Pool', site_categories: 'Accessories; Pools',
-    minimum_price_eur: '100.00', maximum_price_eur: '150.00', currency: 'EUR', image: 'images/example-product-1.jpg', gallery: 'images/example-product-2.jpg; images/example-product-3.jpg',
+    minimum_price_eur: '100.00', maximum_price_eur: '150.00', currency: 'EUR', image: '', gallery: '', product_url: 'https://supplier.example.com/products/example-product',
   }])));
   document.addEventListener('click', async e => {
     const f = e.target.closest('[data-filter]');

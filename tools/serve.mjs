@@ -24,6 +24,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { buildCatalogue, writeCatalogue } from './build-data.mjs';
 import { hasPassword, checkPassword, setPassword, MIN_LENGTH } from './auth.mjs';
 import { stripeConfig, stripeMode, createCheckoutSession, getSession as getStripeSession, verifyWebhook } from './stripe.mjs';
+import { findImages, downloadImage } from './import-images.mjs';
 import { loadSiteConfig, renderPage, robotsTxt, sitemapXml } from './seo.mjs';
 
 const root = resolve(process.cwd());
@@ -287,6 +288,26 @@ async function admin(req, res, path) {
     const existed = existsSync(join(IMAGES, name));
     await writeFile(join(IMAGES, name), buf);
     return json(res, 200, { path: `images/${name}`, bytes: buf.length, replaced: existed });
+  }
+  // Images from product links: list the images on a page, then save the ones the admin picks.
+  if (path === '/admin/api/find-images' && req.method === 'POST') {
+    if (tooMany('find:' + ip, 60)) return json(res, 429, { error: 'Too many requests. Wait a minute and try again.' });
+    const { url } = await readJSON(req, 10000);
+    try { return json(res, 200, await findImages(url)); }
+    catch (e) { return json(res, typeof e.code === 'number' ? e.code : 502, { error: e.message }); }
+  }
+  if (path === '/admin/api/fetch-image' && req.method === 'POST') {
+    if (tooMany('fetch:' + ip, 120)) return json(res, 429, { error: 'Too many requests. Wait a minute and try again.' });
+    const { url, base } = await readJSON(req, 10000);
+    if (!/^[a-z0-9][a-z0-9-]{0,100}$/.test(base || '')) return json(res, 400, { error: 'Invalid product name for the file' });
+    let img;
+    try { img = await downloadImage(url); }
+    catch (e) { return json(res, typeof e.code === 'number' ? e.code : 502, { error: e.message }); }
+    await mkdir(IMAGES, { recursive: true });
+    const taken = new Set(await listImages());
+    let name; for (let n = 1; taken.has(name = `${base}-${n}.${img.ext}`); n++);
+    await writeFile(join(IMAGES, name), img.buf);
+    return json(res, 200, { path: `images/${name}`, bytes: img.buf.length });
   }
   const bk = path.match(/^\/admin\/api\/backups\/([^/]+)$/);
   if (bk && req.method === 'GET') {

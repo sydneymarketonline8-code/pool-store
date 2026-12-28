@@ -141,6 +141,29 @@
     <div id="pub-result" role="status" aria-live="polite"></div>
   </section>
 
+  <!-- Step 4: images from product links -->
+  <section class="panel" aria-labelledby="links-h">
+    <div class="panel-head"><h2 id="links-h"><span class="step">4</span> Images from product links <small>(optional)</small></h2>
+      <div class="panel-tools"><button class="btn ghost sm" id="links-find-all" type="button">Find images for all listed</button></div></div>
+    <p>Put a link to each product's page in the CSV's <code>product_url</code> column, for example your supplier's product page, and publish. Then find the images on those pages and tick the ones to save to your store. Nothing is saved until you click <b>Save selected images</b>. Image links already in the <code>image</code> or <code>gallery</code> columns are listed too, so you can keep your own copy.</p>
+    <p class="notice">Only save images you have the right to use, for example with your supplier's or the manufacturer's permission. Product photos are usually protected by copyright.</p>
+    <div class="links-controls">
+      <label class="check"><input type="checkbox" id="links-only-empty" checked> Only products without saved images</label>
+      <fieldset class="modes inline">
+        <legend class="sr-only">Existing images</legend>
+        <label class="check"><input type="radio" name="linkmode" value="add" checked> <span>Add to existing images</span></label>
+        <label class="check"><input type="radio" name="linkmode" value="replace"> <span>Replace existing images</span></label>
+      </fieldset>
+    </div>
+    <div id="links-list" class="links-list"></div>
+    <div class="links-foot">
+      <p id="links-summary" class="result-count"></p>
+      <button class="btn" id="links-save" type="button" disabled>Save selected images</button>
+    </div>
+    <div id="links-progress" class="progress" hidden><div class="bar"></div><span></span></div>
+    <div id="links-result" role="status" aria-live="polite"></div>
+  </section>
+
   <!-- Backups -->
   <section class="panel" aria-labelledby="bk-h">
     <div class="panel-head"><h2 id="bk-h">Backups</h2></div>

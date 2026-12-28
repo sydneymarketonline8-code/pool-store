@@ -90,6 +90,7 @@ Never put keys in the code or commit them. Set them only in the host's environme
 - **Orders:** paid orders with customer, items, total and delivery address.
 - **Catalogue upload:** upload a CSV, either **Merge** (update and add products) or **Replace** (the catalogue becomes exactly the file). A preview appears before anything changes. The previous CSV is backed up and can be restored.
 - **Bulk image upload:** images are matched to products by file name, for example `inflatable-table.jpg` and `inflatable-table-2.jpg`.
+- **Images from product links:** for products with a `product_url`, find the images on that page and save the ones you choose. The server refuses private and internal network addresses, and only accepts real JPEG, PNG, WebP or GIF files up to 15 MB.
 
 ### Admin password
 
@@ -113,6 +114,7 @@ Optional columns:
 
 - `displayed_price_eur`, `price_is_variant_range`, `currency`, `checked_date`
 - `image` (the main image) and `gallery` (extra images, separated by `;`). Each value is a path such as `images/x.jpg` or an `https://` URL.
+- `product_url`: a link to the product's page on another website, such as your supplier's (several links can be separated by `;`). It isn't shown in the shop. After publishing, use **4. Images from product links** on the admin page: it finds the images on each page and you tick which ones to save. Only the ticked images are downloaded to the server's `images/` folder and added to the product. Image URLs already in `image` or `gallery` can be saved the same way, so the shop no longer depends on the other site. Only save images you have permission to use.
 
 A product whose minimum and maximum prices differ counts as having options, and can't be bought online.
 
