@@ -11,6 +11,8 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const eur = new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' });
   const money = n => eur.format(n);
+  const FREE = !!(STORE.shipping && STORE.shipping.freeEU);
+  const shipText = FREE ? 'Free' : 'Calculated at checkout';
   const catSlug = name => (categories.find(c => c.name === name) || {}).slug;
   const store = {
     get(k, d) { try { const v = localStorage.getItem('ps_' + k); return v ? JSON.parse(v) : d; } catch { return d; } },
@@ -112,15 +114,15 @@
   }
   function headFor(a, b, params) {
     const name = STORE.name;
-    if (!a) return { title: `${name} – ${STORE.tagline}`, description: `${STORE.tagline}. Shop ${products.length} products online with delivery to EU countries.` };
+    if (!a) return { title: `${name} – ${STORE.tagline}`, description: `${STORE.tagline}. Shop ${products.length} products online with ${FREE ? 'free delivery' : 'delivery'} to EU countries.` };
     if (a === 'product') {
       const p = bySlug[b];
       if (!p) return { title: `Page not found – ${name}`, robots: 'noindex' };
-      return { title: `${p.name} – ${name}`, description: p.short ? (p.short.length <= 158 ? p.short : p.short.slice(0, 157).replace(/\s+\S*$/, '') + '…') : `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, delivery to EU countries.` };
+      return { title: `${p.name} – ${name}`, description: p.short ? (p.short.length <= 158 ? p.short : p.short.slice(0, 157).replace(/\s+\S*$/, '') + '…') : `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, ${FREE ? 'free delivery' : 'delivery'} to EU countries.` };
     }
     if (a === 'product-category') {
       const c = categories.find(x => x.slug === b);
-      return c ? { title: `${c.name} – ${name}`, description: `Shop ${c.count} ${c.name.toLowerCase()} products at ${name}. Prices in euros, delivery to EU countries.` } : { title: `Page not found – ${name}`, robots: 'noindex' };
+      return c ? { title: `${c.name} – ${name}`, description: `Shop ${c.count} ${c.name.toLowerCase()} products at ${name}. Prices in euros, ${FREE ? 'free delivery' : 'delivery'} to EU countries.` } : { title: `Page not found – ${name}`, robots: 'noindex' };
     }
     if (a === 'shop') return { title: `Shop all products – ${name}`, description: `All ${products.length} products from ${name}: ${categories.map(c => c.name.toLowerCase()).join(', ')}.` };
     if (PAGE_TITLES[a]) return { title: `${PAGE_TITLES[a]} – ${name}`, description: `${PAGE_TITLES[a]} – ${name}.` };
@@ -275,6 +277,7 @@
             <button class="toggle-btn wish" data-wish="${p.id}" aria-pressed="${inWish}" aria-label="Wishlist: ${esc(p.name)}">${wishIcon}</button>
             <button class="toggle-btn" data-cmp="${p.id}" aria-pressed="${inCmp}" aria-label="Compare: ${esc(p.name)}">${cmpIcon}</button>
           </div>
+          ${FREE ? '<ul class="usps"><li>Free delivery to all EU countries</li><li>Pay by card or bank transfer</li><li>14-day right of withdrawal</li></ul>' : ''}
           <ul class="meta">
             <li><b>Product type</b><span>${esc(p.group)}</span></li>
             <li><b>Categories</b><span>${p.categories.map(c => `<a href="/product-category/${catSlug(c)}">${esc(c)}</a>`).join(', ')}</span></li>
@@ -285,7 +288,7 @@
             <div class="panel desc" id="acc-desc" role="region" aria-labelledby="acc-desc-btn">${p.description /* cleaned to safe tags when the catalogue is built */ || `<p>${esc(p.name)} – ${esc(p.group.toLowerCase())}. For details about this product, please <a href="/contact">contact us</a>.</p>`}</div>
             <h3><button aria-expanded="false" aria-controls="acc-info" id="acc-info-btn">Additional information</button></h3>
             <div class="panel" id="acc-info" role="region" aria-labelledby="acc-info-btn" hidden>
-              <p>Prices are in euros (${esc(p.currency)}). Delivery to EU countries; shipping is calculated at checkout.</p>
+              <p>Prices are in euros (${esc(p.currency)}). ${FREE ? 'Free delivery to all 27 EU countries.' : 'Delivery to EU countries; shipping is calculated at checkout.'} Pay by card or bank transfer. See <a href="/shipping">shipping</a> and <a href="/returns">returns</a>.</p>
             </div>
           </div>
         </div>
@@ -320,7 +323,7 @@
         <div class="totals">
           <h2>Cart totals</h2>
           <div class="row"><span>Subtotal</span><span>${money(cartTotal())}</span></div>
-          <div class="row"><span>Shipping</span><span>Calculated at checkout</span></div>
+          <div class="row"><span>Shipping${FREE ? ' (EU)' : ''}</span><span>${shipText}</span></div>
           <div class="row total"><span>Total</span><span>${money(cartTotal())}</span></div>
           <a class="btn" href="/checkout">Proceed to checkout</a>
         </div>
@@ -350,7 +353,7 @@
         ${method === 'card' ? status : ''}
         <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>
           ${lines.map(l => `<tr><td>${esc(l.p.name)}${optLine(l)}</td><td>${l.qty}</td><td>${money(l.line)}</td></tr>`).join('')}
-          <tr><td colspan="2">Shipping</td><td>Calculated on the next page</td></tr>
+          <tr><td colspan="2">Shipping${FREE ? ' to the EU' : ''}</td><td>${FREE ? 'Free' : 'Calculated on the next page'}</td></tr>
           <tr><th colspan="2">Subtotal</th><th>${money(cartTotal())}</th></tr></tbody></table></div>
         ${choose}
         <div id="pay-card"${method === 'card' ? '' : ' hidden'}>
@@ -389,7 +392,7 @@
         <div class="field full"><label for="bt-note">Note for your order <small>(optional)</small></label><textarea id="bt-note" name="note" rows="3" maxlength="1000"></textarea></div>
       </div>
       <div class="hp" aria-hidden="true"><label for="bt-website">Leave this empty</label><input id="bt-website" name="website" tabindex="-1" autocomplete="off"></div>
-      <p class="hint">After you place the order we'll email you our bank details and your payment reference.${STORE.bankTransfer.paymentDays ? ` Please pay within ${+STORE.bankTransfer.paymentDays} days.` : ''} We send your order once the payment has arrived. Any delivery costs will be confirmed in that email.</p>
+      <p class="hint">After you place the order we'll email you our bank details and your payment reference.${STORE.bankTransfer.paymentDays ? ` Please pay within ${+STORE.bankTransfer.paymentDays} days.` : ''} We send your order once the payment has arrived.${FREE ? ' Delivery is free.' : ' Any delivery costs will be confirmed in that email.'}</p>
       <label class="check terms"><input type="checkbox" name="terms" required> <span>I have read and agree to the <a href="/terms">terms and conditions</a> and the <a href="/returns">returns policy</a>. See our <a href="/privacy">privacy policy</a> for how we use your details.</span></label>
       <p id="bank-error" class="notice err" role="alert" hidden></p>
       <div class="buy">
@@ -523,8 +526,9 @@
     return rows ? `<ul class="meta">${rows}</ul>` : '';
   }
   function viewInfoPage(key) {
-    const body = (window.STORE_PAGES || {})[key];
-    const extra = key === 'contact' || key === 'imprint' ? businessBlock() : '';
+    const raw = (window.STORE_PAGES || {})[key];
+    const body = raw && window.fillStorePage ? window.fillStorePage(raw, STORE) : raw;
+    const extra = key === 'contact' ? businessBlock() : '';
     return viewSimple(PAGE_TITLES[key], body || extra
       ? `${extra}${body || ''}`
       : `<p>This page is being prepared. For any questions please <a href="/contact">contact us</a>.</p>`);
@@ -656,7 +660,7 @@
       const href = t.getAttribute('href') || '';
       if (href.startsWith('/') && !href.startsWith('//') && !/^\/(admin|api|images|css|js)(\/|\.|$)/.test(href) && !t.target && !t.hasAttribute('download')
         && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && e.button === 0) {
-        e.preventDefault(); closeDrawer(); navigate(href); return;
+        e.preventDefault(); closeDrawer(); closeMenus(); navigate(href); return;
       }
     }
     if (t.dataset.add) {
@@ -691,6 +695,12 @@
   });
   backdrop.addEventListener('click', closeDrawer);
   document.addEventListener('click', e => { if (!subLi.contains(e.target)) { subLi.classList.remove('open'); subBtn.setAttribute('aria-expanded', 'false'); } });
+  // Desktop: the Shop panel also opens on hover (with a short delay so it doesn't flicker).
+  const hoverNav = window.matchMedia('(hover: hover) and (min-width: 761px)');
+  let hoverTimer;
+  const setMega = o => { clearTimeout(hoverTimer); hoverTimer = setTimeout(() => { subLi.classList.toggle('open', o); subBtn.setAttribute('aria-expanded', String(o)); }, o ? 120 : 220); };
+  subLi.addEventListener('mouseenter', () => { if (hoverNav.matches) setMega(true); });
+  subLi.addEventListener('mouseleave', () => { if (hoverNav.matches) setMega(false); });
   document.addEventListener('keydown', e => {
     if (e.key !== 'Escape') return;
     if (drawer.classList.contains('open')) closeDrawer();
@@ -738,6 +748,7 @@
   // A broken image link falls back to the placeholder instead of a broken-image icon.
   document.addEventListener('error', e => {
     const img = e.target;
+    if (img instanceof HTMLImageElement && img.closest('.mega-feature')) { img.remove(); return; }
     if (!(img instanceof HTMLImageElement) || !img.dataset.slug) return;
     const p = bySlug[img.dataset.slug]; const box = img.closest('.img-box, .thumb');
     if (!p || !box) return;
@@ -747,8 +758,32 @@
 
   // ---------- init ----------
   document.querySelectorAll('[data-store-name]').forEach(el => { el.textContent = STORE.name; });
-  document.getElementById('cat-menu').innerHTML = `<li><a href="/shop"><span>All products</span><span class="count">${products.length}</span></a></li>` +
-    categories.map(c => `<li><a href="/product-category/${c.slug}"><span>${esc(c.name)}</span><span class="count">${c.count}</span></a></li>`).join('');
+  // Shop mega menu: one column per product group, a featured product and the store's promises.
+  (function buildMega() {
+    const GROUP_TITLES = { 'Pool': 'Inflatable pools', 'Pool with integrated seating': 'Pools with seating', 'Pool cover': 'Pool covers',
+      'Pool equipment': 'Pool equipment', 'Ice bath': 'Ice baths', 'Inflatable furniture': 'Inflatable furniture' };
+    const ORDER = ['Pool', 'Pool with integrated seating', 'Pool cover', 'Ice bath', 'Pool equipment', 'Inflatable furniture'];
+    const gs = [...groups].sort((a, b) => (ORDER.indexOf(a) + 1 || 99) - (ORDER.indexOf(b) + 1 || 99));
+    const gLink = g => '/shop?group=' + encodeURIComponent(g).replace(/%20/g, '+');
+    const from = p => p.isRange ? 'from ' + money(p.min) : money(p.min);
+    const col = g => {
+      const list = products.filter(p => p.group === g);
+      return `<div class="mega-col"><h3><a href="${gLink(g)}">${esc(GROUP_TITLES[g] || g)} <span class="count">${list.length}</span></a></h3><ul>` +
+        list.slice(0, 5).map(p => `<li><a href="/product/${p.slug}"><span>${esc(p.name)}</span><small>${from(p)}</small></a></li>`).join('') +
+        (list.length > 5 ? `<li><a class="more" href="${gLink(g)}">View all ${list.length}</a></li>` : '') + '</ul></div>';
+    };
+    const feat = products.find(p => p.group === 'Pool with integrated seating' && p.images.length) || products.find(p => p.images.length) || products[0];
+    const featHTML = feat ? `<a class="mega-feature" href="/product/${feat.slug}">
+        ${feat.images.length ? `<img src="${esc(imgUrl(feat.images[0]))}" alt="" loading="lazy" width="320" height="220">` : ''}
+        <span class="feat-tag">Featured</span><strong>${esc(feat.name)}</strong><span>${from(feat)}</span></a>` : '';
+    const usps = [FREE ? 'Free delivery to all 27 EU countries' : 'Delivery to all EU countries', 'Pay by card or bank transfer', '14-day right of withdrawal', '2-year legal guarantee'];
+    document.getElementById('mega').innerHTML = `<div class="wrap mega-inner">
+        <div class="mega-cols">${gs.map(col).join('')}</div>
+        <aside class="mega-side">${featHTML}<ul class="usps">${usps.map(u => `<li>${esc(u)}</li>`).join('')}</ul></aside>
+      </div>
+      <div class="mega-foot"><div class="wrap"><a href="/shop">Shop all ${products.length} products →</a>
+        ${categories.map(c => `<a href="/product-category/${c.slug}">${esc(c.name)}</a>`).join('')}</div></div>`;
+  })();
   document.getElementById('footer-cats').innerHTML = categories.map(c => `<li><a href="/product-category/${c.slug}">${esc(c.name)}</a></li>`).join('');
   updateBadges(); renderDrawer(); render();
 })();

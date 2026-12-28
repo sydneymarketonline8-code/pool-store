@@ -1,6 +1,6 @@
 // Store settings. Change the name here; it is used across the site.
 window.STORE = {
-  name: 'Pool Store',
+  name: 'iPoolGo',
   tagline: 'Pools, covers, ice baths, equipment and inflatable furniture',
   perPageOptions: [12, 24],
   defaultPerPage: 12,
@@ -14,6 +14,12 @@ window.STORE = {
     phone: '',
     vatNumber: '',     // EU VAT number
     registration: '',  // company registration number (e.g. KvK, Handelsregister), if any
+  },
+
+  // Delivery. freeEU: delivery is free to all 27 EU countries (shown across the shop, at checkout
+  // and to search engines). Set it to false if you start charging shipping through Stripe rates.
+  shipping: {
+    freeEU: true,
   },
 
   // Bank transfer at checkout. Orders are saved as "awaiting transfer" in the admin Orders list.

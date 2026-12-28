@@ -1,4 +1,4 @@
-# Pool Store
+# iPoolGo online shop
 
 An online store with a catalogue admin and Stripe checkout. No framework or npm dependencies: it needs only Node 20 or newer.
 

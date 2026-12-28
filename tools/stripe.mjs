@@ -37,7 +37,8 @@ async function call(method, path, params) {
 }
 
 // lines: [{ name, unitAmount (cents), quantity, productId }]
-export function createCheckoutSession({ lines, baseUrl }) {
+// freeShipping: offer a free "EU delivery" line when no Stripe shipping rates are configured.
+export function createCheckoutSession({ lines, baseUrl, freeShipping = false }) {
   const cfg = stripeConfig();
   return call('POST', '/checkout/sessions', {
     mode: 'payment',
@@ -47,7 +48,8 @@ export function createCheckoutSession({ lines, baseUrl }) {
       price_data: { currency: 'eur', unit_amount: l.unitAmount, product_data: { name: l.name, metadata: { product_id: l.productId } } },
     })),
     shipping_address_collection: { allowed_countries: EU_COUNTRIES },
-    shipping_options: cfg.shippingRates.length ? cfg.shippingRates.map(r => ({ shipping_rate: r })) : undefined,
+    shipping_options: cfg.shippingRates.length ? cfg.shippingRates.map(r => ({ shipping_rate: r }))
+      : freeShipping ? [{ shipping_rate_data: { type: 'fixed_amount', fixed_amount: { amount: 0, currency: 'eur' }, display_name: 'Free delivery (EU)' } }] : undefined,
     automatic_tax: cfg.automaticTax ? { enabled: true } : undefined,
     phone_number_collection: { enabled: true },
     billing_address_collection: 'required',

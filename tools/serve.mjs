@@ -210,7 +210,7 @@ async function storeApi(req, res, path) {
     if (priced.code) return json(res, priced.code, priced.body);
     const { lines } = priced;
     try {
-      const s = await createCheckoutSession({ lines, baseUrl: baseUrl(req) });
+      const s = await createCheckoutSession({ lines, baseUrl: baseUrl(req), freeShipping: !!site.store.shipping?.freeEU });
       return json(res, 200, { url: s.url });
     } catch (e) {
       console.error('Stripe checkout error:', e.message);
@@ -244,7 +244,7 @@ async function storeApi(req, res, path) {
     const ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', rnd = randomBytes(5);
     const ref = 'BT-' + new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + [...rnd].map(x => ALPHA[x % ALPHA.length]).join('');
     const order = { id: ref, ref, created: new Date().toISOString(), mode: 'bank', method: 'bank_transfer', status: 'awaiting_payment',
-      total: priced.total, subtotal: priced.total, currency: 'eur', shipping: null, tax: null, customer: cust,
+      total: priced.total, subtotal: priced.total, currency: 'eur', shipping: site.store.shipping?.freeEU ? 0 : null, tax: null, customer: cust,
       shippingAddress: addr, shippingName: cust.name, note: str(b.note, 1000),
       items: priced.lines.map(l => ({ name: l.name, quantity: l.quantity, amount: l.unitAmount * l.quantity })) };
     await saveOrder(order);

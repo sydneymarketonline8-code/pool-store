@@ -17,7 +17,9 @@ export function loadSiteConfig(root) {
   for (const f of ['js/config.js', 'js/pages.js']) {
     try { vm.runInNewContext(readFileSync(join(root, f), 'utf8'), ctx, { filename: f, timeout: 500 }); } catch { /* optional */ }
   }
-  return { store: ctx.window.STORE || { name: 'Store', tagline: '' }, pages: ctx.window.STORE_PAGES || {} };
+  const store = ctx.window.STORE || { name: 'Store', tagline: '' }, fill = ctx.window.fillStorePage;
+  const pages = Object.fromEntries(Object.entries(ctx.window.STORE_PAGES || {}).map(([k, v]) => [k, v && fill ? fill(v, store) : v]));
+  return { store, pages };
 }
 
 const abs = (base, src) => /^https?:\/\//i.test(src) ? src : `${base}/${String(src).replace(/^\/+/, '')}`;
@@ -25,17 +27,21 @@ const ld = obj => `<script type="application/ld+json">${JSON.stringify(obj).repl
 
 // Shortens text to about n characters at a word boundary, for meta descriptions.
 const clip = (s, n) => s.length <= n ? s : s.slice(0, n - 1).replace(/\s+\S*$/, '') + '…';
+const EU = ['AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU', 'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES', 'SE'];
+const freeShipping = { '@type': 'OfferShippingDetails', shippingRate: { '@type': 'MonetaryAmount', value: '0', currency: 'EUR' },
+  shippingDestination: EU.map(c => ({ '@type': 'DefinedRegion', addressCountry: c })) };
 function productLd(p, base, store) {
   const url = `${base}/product/${p.slug}`;
+  const ship = store.shipping?.freeEU ? { shippingDetails: freeShipping } : {};
   return {
     '@context': 'https://schema.org', '@type': 'Product', name: p.name, url, sku: p.slug, category: p.group,
     ...(p.images.length ? { image: p.images.map(i => abs(base, i)) } : {}),
     ...(p.short || p.description ? { description: (p.short || p.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 5000) } : {}),
     offers: p.isRange
       ? { '@type': 'AggregateOffer', priceCurrency: 'EUR', lowPrice: p.min.toFixed(2), highPrice: p.max.toFixed(2), url,
-          ...(p.options?.length ? { offerCount: p.options.length, offers: p.options.map(o => ({ '@type': 'Offer', name: o.label, price: o.price.toFixed(2), priceCurrency: 'EUR', url })) } : {}),
+          ...(p.options?.length ? { offerCount: p.options.length, offers: p.options.map(o => ({ '@type': 'Offer', name: o.label, price: o.price.toFixed(2), priceCurrency: 'EUR', url, ...ship })) } : {}),
           seller: { '@type': 'Organization', name: store.business?.legalName || store.name } }
-      : { '@type': 'Offer', priceCurrency: 'EUR', price: p.min.toFixed(2), url,
+      : { '@type': 'Offer', priceCurrency: 'EUR', price: p.min.toFixed(2), url, ...ship,
           seller: { '@type': 'Organization', name: store.business?.legalName || store.name } },
   };
 }
@@ -58,7 +64,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
 
   if (!a) {
     title = `${name} – ${store.tagline}`;
-    description = `${store.tagline}. Shop ${products.length} products online with delivery to EU countries.`;
+    description = `${store.tagline}. Shop ${products.length} products online with ${store.shipping?.freeEU ? 'free delivery' : 'delivery'} to EU countries.`;
     canonical = base + '/';
     lds.push({ '@context': 'https://schema.org', '@type': 'WebSite', name, url: base + '/',
       potentialAction: { '@type': 'SearchAction', target: `${base}/search?q={search_term_string}`, 'query-input': 'required name=search_term_string' } });
@@ -73,7 +79,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
       const primary = p.categories.find(c => c !== 'Accessories') || p.categories[0];
       const cat = categories.find(c => c.name === primary);
       title = `${p.name} – ${name}`;
-      description = p.short ? clip(p.short, 158) : `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, delivery to EU countries.`;
+      description = p.short ? clip(p.short, 158) : `${p.name}: ${p.group.toLowerCase()} ${p.isRange ? `from ${money(p.min)}` : `for ${money(p.min)}`}. Order online from ${name}, ${store.shipping?.freeEU ? 'free delivery' : 'delivery'} to EU countries.`;
       type = 'product'; image = p.images[0] ? abs(base, p.images[0]) : '';
       lds.push(productLd(p, base, store));
       lds.push(breadcrumbLd(base, [['Home', '/'], ['Shop', '/shop'], ...(cat ? [[cat.name, `/product-category/${cat.slug}`]] : []), [p.name]]));
@@ -89,7 +95,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
     else {
       const list = products.filter(p => p.categories.includes(c.name));
       title = `${c.name}${page > 1 ? ` – page ${page}` : ''} – ${name}`;
-      description = `Shop ${c.count} ${c.name.toLowerCase()} products at ${name}. Prices in euros, delivery to EU countries.`;
+      description = `Shop ${c.count} ${c.name.toLowerCase()} products at ${name}. Prices in euros, ${store.shipping?.freeEU ? 'free delivery' : 'delivery'} to EU countries.`;
       canonical = `${base}/product-category/${c.slug}${page > 1 ? `?page=${page}` : ''}`;
       lds.push(breadcrumbLd(base, [['Home', '/'], ['Shop', '/shop'], [c.name]]));
       lds.push({ '@context': 'https://schema.org', '@type': 'ItemList', name: c.name,
@@ -103,9 +109,10 @@ export function pageMeta(pathname, search, base, catalogue, site) {
     content = `<h1>Shop</h1>${productList(products, base)}`;
   } else if (PAGE_TITLES[a] && parts.length === 1) {
     title = `${PAGE_TITLES[a]} – ${name}`;
-    description = `${PAGE_TITLES[a]} – ${name}.`;
+    const first = pages[a] ? (pages[a].match(/<p>([\s\S]*?)<\/p>/) || [])[1] : '';
+    description = first ? clip(first.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim(), 158) : `${PAGE_TITLES[a]} – ${name}.`;
     if (!pages[a] && !['contact', 'imprint'].includes(a)) robots = 'noindex,follow'; // don't index empty pages
-    content = `<h1>${esc(PAGE_TITLES[a])}</h1>`;
+    content = `<h1>${esc(PAGE_TITLES[a])}</h1>${pages[a] || ''}`;
   } else if (NOINDEX.has(a) && parts.length === 1) {
     title = `${{ cart: 'Cart', checkout: 'Checkout', wishlist: 'Wishlist', compare: 'Compare', search: 'Search', 'order-complete': 'Order complete', 'order-received': 'Order received' }[a]} – ${name}`;
     robots = 'noindex,follow';
