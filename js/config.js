@@ -20,7 +20,7 @@ window.STORE = {
   // featureImage: picture beside "Why Drop Stitch?", about 1000 × 1250 px (portrait). Empty = a product photo.
   // While heroImage is empty, the banner shows a blue gradient.
   home: {
-    heroImage: '',
+    heroImage: 'images/home-hero.webp',
     heroImageMobile: '',
     featureImage: '',
   },
