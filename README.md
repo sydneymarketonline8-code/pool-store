@@ -1,0 +1,129 @@
+# Pool Store
+
+An online store with a catalogue admin and Stripe checkout. No framework or npm dependencies: it needs only Node 20 or newer.
+
+## Run it on your computer
+
+```
+node tools/serve.mjs
+```
+
+Then open http://127.0.0.1:5173 for the store, or http://127.0.0.1:5173/admin.html for the admin page. Without Stripe keys, checkout shows "Online payment isn't available yet".
+
+To try payments locally with your Stripe **test** key (PowerShell):
+
+```
+$env:STRIPE_SECRET_KEY = 'sk_test_...'; node tools/serve.mjs
+```
+
+Pay with a Stripe test card such as `4242 4242 4242 4242`, any future expiry date and any CVC.
+
+## Going live: checklist
+
+The admin page shows a **Launch checklist** that tracks these items.
+
+1. **Business details:** fill in `business` in `js/config.js`: legal name, address, email, phone and VAT number.
+2. **Legal pages:** add your texts to `js/pages.js` for terms, returns (14-day right of withdrawal), shipping, privacy and legal notice. Have them written or checked for your country.
+3. **Shipping costs:** in Stripe, go to **Product catalogue → Shipping rates** and create your rates. Put their IDs (`shr_...`) in `STRIPE_SHIPPING_RATES`, separated by commas. Without them, checkout charges no delivery.
+4. **VAT:** decide with your accountant whether listed prices include VAT. To have Stripe calculate it, set up Stripe Tax and set `STRIPE_AUTOMATIC_TAX=1`.
+5. **Products with options:** the products with a price range can't be bought until each option is listed as its own product row with one price.
+6. **Hosting:** see the next section.
+7. **Webhook:** in Stripe, go to **Developers → Webhooks → Add endpoint**:
+   - URL: `https://YOUR-DOMAIN/api/stripe/webhook`
+   - Events: `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `checkout.session.async_payment_failed`
+   - Copy the signing secret (`whsec_...`) into `STRIPE_WEBHOOK_SECRET`.
+8. **Test a full order** in test mode. Check that it appears under **Orders** in the admin page.
+9. **Switch to live:** replace `STRIPE_SECRET_KEY` with your `sk_live_...` key. Add a live webhook endpoint the same way (it has its own `whsec_` secret), and recreate any shipping rates in live mode.
+10. **Order emails:** in Stripe, open **Settings → Notifications** and turn on emails for successful payments. Under **Settings → Customer emails**, turn on receipts for customers.
+
+## Hosting (Vercel in front, Railway behind)
+
+The store is live at **https://pool-store-ten.vercel.app** (admin: **https://pool-store-ten.vercel.app/admin.html**).
+
+- **Vercel** (project `pool-store`) serves the static files: `css/`, `js/` (except `js/catalogue.js`), `admin.html` and `favicon.svg`. Every other request is forwarded to Railway by the rewrite in `vercel.json`. To the browser it is all one site, so the admin sign-in cookie and checkout work normally.
+- **Railway** (project and service `pool-store`) runs `node tools/serve.mjs`. It renders every page with its SEO tags, and serves `robots.txt`, `sitemap.xml`, the catalogue, images, the API and the admin API. Its address is https://pool-store-production.up.railway.app.
+- **Data:** a Railway volume is mounted at `/data` (`STORAGE_DIR=/data`). The catalogue CSV, images, backups, orders and the admin password are stored there, so they survive redeploys. On the very first start the server copies `data/products.csv` and `images/` from the upload to the volume. After that, change the catalogue through the admin page, not by redeploying.
+
+Redeploying after code changes, from this folder:
+
+```
+railway up --ci          # server (pages, API, admin)
+vercel --prod --yes      # static CSS/JS/admin page
+```
+
+Deploy both when you change `js/` or `css/`, because the server also reads `js/config.js` and `js/pages.js` to build page titles.
+
+**Custom domain:** add it in Vercel (Project → Settings → Domains). Then, in Railway, set `PUBLIC_URL` to `https://yourdomain`. Point the Stripe webhook at `https://yourdomain/api/stripe/webhook`.
+
+`render.yaml` is an older alternative (Render with a disk) and is not used by this setup.
+
+### Server settings (Railway → pool-store → Variables)
+
+| Variable | Purpose |
+|---|---|
+| `PORT` / `HOST` | Railway sets `PORT`. `HOST=0.0.0.0` is set. |
+| `PUBLIC_URL` | The store's public address (`https://pool-store-ten.vercel.app`). Used for canonical links, the sitemap, Stripe return links and admin security checks. |
+| `STORAGE_DIR` | `/data`, the Railway volume. |
+| `PROXY_HOPS` | `2`: Vercel and Railway's proxy sit in front of the server. Used to read the visitor's real IP for login limits. |
+| `ADMIN_PASSWORD` | Sets the first admin password when none exists yet (minimum 10 characters). Remove it once you've signed in. |
+| `EXTRA_HOSTS` | Optional extra host names to accept, comma-separated. |
+| `STRIPE_SECRET_KEY` | `sk_test_...` or `sk_live_...` |
+| `STRIPE_WEBHOOK_SECRET` | `whsec_...` from the webhook endpoint |
+| `STRIPE_SHIPPING_RATES` | Comma-separated `shr_...` IDs |
+| `STRIPE_AUTOMATIC_TAX=1` | Let Stripe Tax add VAT |
+
+Never put keys in the code or commit them. Set them only in the host's environment settings.
+
+## How checkout works
+
+- The cart sends product slugs and quantities to `/api/checkout`. The server looks up the prices itself, so a visitor can't change what they pay. It then opens a Stripe Checkout session with delivery addresses limited to the 27 EU countries.
+- Card details are entered on Stripe's own page and never reach this server.
+- When payment succeeds, Stripe calls the webhook and the order is saved to `data/orders.json` in storage. The order appears in the admin page, where you can also download all orders as CSV. That file contains customers' personal data, so keep it private and include it in your privacy policy.
+- After paying, the customer returns to an order confirmation page and their cart is emptied.
+
+## Admin page
+
+- **Launch checklist:** what's still missing before going live.
+- **Orders:** paid orders with customer, items, total and delivery address.
+- **Catalogue upload:** upload a CSV, either **Merge** (update and add products) or **Replace** (the catalogue becomes exactly the file). A preview appears before anything changes. The previous CSV is backed up and can be restored.
+- **Bulk image upload:** images are matched to products by file name, for example `inflatable-table.jpg` and `inflatable-table-2.jpg`.
+
+### Admin password
+
+```
+node tools/set-password.mjs
+```
+
+On Railway, run `node tools/set-live-password.mjs` from this folder: you type the password (hidden) and it does the steps below for you. Or, by hand: add the variable `ADMIN_PASSWORD` (Railway → pool-store → Variables) with a password you choose. The server saves its hash on the volume at start-up. After you've signed in, delete the variable; the password stays saved. `ADMIN_PASSWORD` is only used while no password exists, so to change the password later, use **Change password** on the admin page.
+
+- The password must be at least 10 characters. Only a salted scrypt hash is stored, in `.admin/credentials.json` inside storage.
+- Signing in lasts up to 12 hours, or 2 hours without activity. Restarting the server signs everyone out.
+- After 5 wrong passwords, sign-in is locked for 30 seconds. The lock doubles with each further wrong attempt, up to 15 minutes.
+- **Change password** on the admin page signs out every other browser.
+- The server never serves `.admin/`, `tools/` or `data/` to the public.
+
+## Catalogue CSV
+
+Required columns: `product_name`, `broad_product_group`, `site_categories` (separated by `;`), `minimum_price_eur` and `maximum_price_eur`.
+
+Optional columns:
+
+- `displayed_price_eur`, `price_is_variant_range`, `currency`, `checked_date`
+- `image` (the main image) and `gallery` (extra images, separated by `;`). Each value is a path such as `images/x.jpg` or an `https://` URL.
+
+A product whose minimum and maximum prices differ counts as having options, and can't be bought online.
+
+To rebuild by hand after editing `data/products.csv`, run `node tools/build-data.mjs`.
+
+## SEO
+
+- Clean addresses: `/shop`, `/product-category/<slug>`, `/product/<slug>`, `/about` and so on. Old `#/...` links redirect automatically.
+- The server renders each page's title, description, canonical link, Open Graph and Twitter tags. It also writes JSON-LD (Product with offers, BreadcrumbList, ItemList, Organization, WebSite with search) and plain HTML content, so search engines can read pages without running JavaScript. Unknown pages return a real 404.
+- `/sitemap.xml` lists the home page, shop, categories, products and any info pages that have content. `/robots.txt` blocks the admin, API, cart, checkout and search pages.
+- Empty info pages (terms, privacy and so on) are marked `noindex` until you write them in `js/pages.js`.
+- To get found: add the site in Google Search Console and submit `https://<your domain>/sitemap.xml`. Product images, real descriptions and your own domain will help rankings most.
+
+## Store name and pages
+
+- `js/config.js`: store name, tagline and business details
+- `js/pages.js`: text for the About, Contact and legal pages

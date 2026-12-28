@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Catalogue admin</title>
+<link rel="stylesheet" href="/css/styles.css">
+<link rel="stylesheet" href="/css/admin.css">
+</head>
+<body class="admin">
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-header">
+  <div class="wrap header-row">
+    <a class="logo" href="/" data-store-name>Pool Store</a>
+    <span class="admin-tag">Admin</span>
+    <div class="header-actions">
+      <a class="btn ghost sm" href="/">View store</a>
+      <button class="btn ghost sm" id="open-password" type="button" hidden>Change password</button>
+      <button class="btn sm" id="logout" type="button" hidden>Sign out</button>
+    </div>
+  </div>
+</header>
+
+<main id="main" class="wrap admin-main" tabindex="-1">
+  <p id="server-error" class="notice" hidden></p>
+
+  <section id="login" class="login-box" hidden aria-labelledby="login-h">
+    <h1 id="login-h">Admin sign in</h1>
+    <div id="setup-msg" class="notice" hidden>
+      No admin password has been set yet. In the project folder, run <code>node tools/set-password.mjs</code>, then reload this page.
+    </div>
+    <form id="login-form" novalidate>
+      <label for="login-password">Password</label>
+      <div class="pw-field">
+        <input id="login-password" type="password" autocomplete="current-password" required>
+        <button class="link-btn" type="button" data-reveal="login-password" aria-pressed="false">Show</button>
+      </div>
+      <p id="login-error" class="field-error" role="alert"></p>
+      <button class="btn" type="submit" id="login-submit">Sign in</button>
+    </form>
+  </section>
+
+  <dialog id="password-dialog" aria-labelledby="pw-h">
+    <form id="password-form" novalidate>
+      <h2 id="pw-h">Change password</h2>
+      <label for="pw-current">Current password</label>
+      <input id="pw-current" type="password" autocomplete="current-password" required>
+      <label for="pw-next">New password <small id="pw-hint"></small></label>
+      <input id="pw-next" type="password" autocomplete="new-password" required>
+      <label for="pw-again">New password again</label>
+      <input id="pw-again" type="password" autocomplete="new-password" required>
+      <p id="pw-error" class="field-error" role="alert"></p>
+      <p class="hint">Changing the password signs out every other browser.</p>
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" id="pw-cancel">Cancel</button>
+        <button class="btn" type="submit">Change password</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="app" hidden>
+  <h1>Store admin</h1>
+
+  <section class="panel" aria-labelledby="launch-h">
+    <div class="panel-head"><h2 id="launch-h">Launch checklist</h2><span id="pay-mode" class="status"></span></div>
+    <ul id="checklist" class="checklist"></ul>
+  </section>
+
+  <section class="panel" aria-labelledby="orders-h">
+    <div class="panel-head"><h2 id="orders-h">Orders</h2>
+      <div class="panel-tools"><button class="btn ghost sm" id="orders-refresh" type="button">Refresh</button><button class="btn ghost sm" id="orders-csv" type="button">Download CSV</button></div></div>
+    <div id="orders"></div>
+  </section>
+
+  <section class="stats" aria-label="Current catalogue">
+    <div class="stat"><span id="stat-products">–</span><small>Products</small></div>
+    <div class="stat"><span id="stat-images">–</span><small>With images</small></div>
+    <div class="stat"><span id="stat-files">–</span><small>Image files</small></div>
+    <div class="stat"><span id="stat-cats">–</span><small>Categories</small></div>
+  </section>
+
+  <!-- Step 1: CSV -->
+  <section class="panel" aria-labelledby="csv-h">
+    <div class="panel-head">
+      <h2 id="csv-h"><span class="step">1</span> Upload catalogue CSV</h2>
+      <div class="panel-tools">
+        <button class="btn ghost sm" id="dl-current" type="button">Download current CSV</button>
+        <button class="btn ghost sm" id="dl-template" type="button">Download template</button>
+      </div>
+    </div>
+    <label class="dropzone" id="csv-drop">
+      <input type="file" id="csv-file" accept=".csv,text/csv" class="sr-only">
+      <strong>Drop a CSV here or click to choose</strong>
+      <span>Required columns: product_name, broad_product_group, site_categories, minimum_price_eur, maximum_price_eur</span>
+      <span id="csv-name" class="file-name"></span>
+    </label>
+    <fieldset class="modes">
+      <legend>How should this file be applied?</legend>
+      <label class="check"><input type="radio" name="mode" value="merge" checked> <span><b>Merge</b>: update products with the same name and add new ones. Empty cells keep the current value.</span></label>
+      <label class="check"><input type="radio" name="mode" value="replace"> <span><b>Replace</b>: the catalogue becomes exactly this file. Products not in the file are removed.</span></label>
+    </fieldset>
+    <div id="csv-preview" hidden>
+      <div class="chips" id="csv-chips" role="group" aria-label="Filter rows"></div>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>Status</th><th>Product</th><th>Type</th><th>Categories</th><th>Price</th><th>Images</th><th>Issues</th></tr></thead>
+        <tbody id="csv-rows"></tbody>
+      </table></div>
+    </div>
+  </section>
+
+  <!-- Step 2: images -->
+  <section class="panel" aria-labelledby="img-h">
+    <div class="panel-head"><h2 id="img-h"><span class="step">2</span> Bulk upload images <small>(optional)</small></h2></div>
+    <label class="dropzone" id="img-drop">
+      <input type="file" id="img-files" accept="image/jpeg,image/png,image/webp,image/gif" multiple class="sr-only">
+      <strong>Drop images here or click to choose several</strong>
+      <span>Name files after the product to match them automatically, e.g. <code>inflatable-table.jpg</code>, <code>inflatable-table-2.jpg</code>. The first becomes the main image; the rest go in the gallery. JPEG, PNG, WebP or GIF, up to 15 MB each.</span>
+    </label>
+    <fieldset class="modes">
+      <legend>Existing images</legend>
+      <label class="check"><input type="radio" name="imgmode" value="fill" checked> <span>Only add images to products that have none, and add extra gallery images</span></label>
+      <label class="check"><input type="radio" name="imgmode" value="replace"> <span>Replace the images of every matched product</span></label>
+    </fieldset>
+    <div id="img-preview" hidden>
+      <p id="img-summary" class="result-count"></p>
+      <div class="table-wrap"><table class="admin-table">
+        <thead><tr><th>Image</th><th>File</th><th>Product</th><th>Use as</th></tr></thead>
+        <tbody id="img-rows"></tbody>
+      </table></div>
+      <button class="link-btn" type="button" id="img-clear">Remove all images from this upload</button>
+    </div>
+  </section>
+
+  <!-- Step 3: publish -->
+  <section class="panel" aria-labelledby="pub-h">
+    <div class="panel-head"><h2 id="pub-h"><span class="step">3</span> Publish</h2></div>
+    <p id="pub-summary">Upload a CSV or images to see what will change.</p>
+    <button class="btn" id="publish" type="button" disabled>Publish changes</button>
+    <div id="progress" class="progress" hidden><div class="bar"></div><span></span></div>
+    <div id="pub-result" role="status" aria-live="polite"></div>
+  </section>
+
+  <!-- Backups -->
+  <section class="panel" aria-labelledby="bk-h">
+    <div class="panel-head"><h2 id="bk-h">Backups</h2></div>
+    <p>The previous CSV is saved in <code>data/backups</code> each time you publish.</p>
+    <ul id="backups" class="backups"></ul>
+  </section>
+  </div>
+</main>
+
+<div class="toast" role="status" aria-live="polite"></div>
+<script src="/js/config.js"></script>
+<script src="/js/pages.js"></script>
+<script src="/js/admin.js"></script>
+</body>
+</html>

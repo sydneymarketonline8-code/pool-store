@@ -1,0 +1,16 @@
+# Vercel serves only the static assets below; every other request is
+# forwarded to the Railway server (see vercel.json), which renders pages,
+# serves the catalogue and images from its volume, and runs the API.
+index.html
+js/catalogue.js
+images
+data
+tools
+.admin
+.claude
+.env
+.env.*
+node_modules
+README.md
+render.yaml
+package.json

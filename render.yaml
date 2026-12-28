@@ -1,0 +1,30 @@
+# Render blueprint: creates the web service with a persistent disk.
+# In Render: New → Blueprint → pick this repository. Then fill in the secret values it asks for.
+services:
+  - type: web
+    name: pool-store
+    runtime: node
+    plan: starter            # persistent disks need a paid plan
+    region: frankfurt        # EU region
+    buildCommand: "true"     # no dependencies to install
+    startCommand: node tools/serve.mjs
+    healthCheckPath: /
+    disk:
+      name: store-data
+      mountPath: /var/data   # catalogue, images, orders, admin password live here
+      sizeGB: 1
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: STORAGE_DIR
+        value: /var/data
+      - key: TRUST_PROXY
+        value: "1"
+      - key: PUBLIC_URL      # e.g. https://pool-store.onrender.com, or your own domain
+        sync: false
+      - key: STRIPE_SECRET_KEY
+        sync: false
+      - key: STRIPE_WEBHOOK_SECRET
+        sync: false
+      - key: STRIPE_SHIPPING_RATES
+        sync: false

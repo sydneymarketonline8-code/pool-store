@@ -1,0 +1,14 @@
+{
+  "name": "pool-store",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Pool store with catalogue admin and Stripe checkout",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "build": "node tools/build-data.mjs",
+    "set-password": "node tools/set-password.mjs",
+    "set-live-password": "node tools/set-live-password.mjs"
+  }
+}
