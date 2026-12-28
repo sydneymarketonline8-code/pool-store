@@ -272,3 +272,11 @@ th { background: var(--soft); font-size: .9rem; }
 .desc table { width: 100%; border-collapse: collapse; margin: 0 0 1rem; font-size: .92rem; display: block; overflow-x: auto; }
 .desc th, .desc td { border: 1px solid var(--line); padding: .45rem .6rem; text-align: left; vertical-align: top; }
 .desc th { background: var(--soft); }
+/* Product options (e.g. sizes) */
+.opt-pick { margin: 1rem 0 .25rem; display: flex; flex-direction: column; gap: .35rem; max-width: 420px; }
+.opt-pick label { font-weight: 700; }
+.opt-pick select { padding: .65rem .75rem; border: 1px solid #b9c7cf; border-radius: 8px; background: #fff; font: inherit; }
+.opt-price { margin: .25rem 0 0; }
+.opt-price b { font-size: 1.15rem; color: var(--brand-dark); }
+.opt-one { margin: 1rem 0 .25rem; }
+.item-cell small, .drawer-items small, .page td small { color: var(--muted); }

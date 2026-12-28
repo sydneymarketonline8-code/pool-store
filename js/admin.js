@@ -9,7 +9,7 @@
 
   const REQUIRED = ['product_name', 'broad_product_group', 'site_categories', 'minimum_price_eur', 'maximum_price_eur'];
   const STANDARD = ['product_name', 'broad_product_group', 'site_categories', 'displayed_price_eur', 'minimum_price_eur', 'maximum_price_eur',
-    'price_is_variant_range', 'currency', 'short_description', 'description', 'image', 'gallery', 'product_url', 'source_catalog_page', 'checked_date'];
+    'price_is_variant_range', 'option_name', 'options', 'currency', 'short_description', 'description', 'image', 'gallery', 'product_url', 'source_catalog_page', 'checked_date'];
   const PRICE_DERIVED = ['displayed_price_eur', 'price_is_variant_range'];
   const MAX_IMAGE = 15 * 1024 * 1024;
   const IMG_TYPES = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
@@ -142,7 +142,7 @@
     const missingBiz = [['legalName', 'business name'], ['address', 'address'], ['email', 'email'], ['vatNumber', 'VAT number']].filter(([k]) => !biz[k]).map(([, l]) => l);
     const legal = { terms: 'Terms and conditions', returns: 'Returns and right of withdrawal', shipping: 'Shipping and delivery', privacy: 'Privacy policy', imprint: 'Legal notice' };
     const missingPages = Object.entries(legal).filter(([k]) => !pages[k]).map(([, l]) => l);
-    const ranged = state.current.rows.filter(r => r.minimum_price_eur !== r.maximum_price_eur).length;
+    const ranged = state.current.rows.filter(r => r.minimum_price_eur !== r.maximum_price_eur && !(r.options || '').trim()).length;
     const noImg = state.current.rows.filter(r => !r.image && !r.gallery && !r.Images).length;
     const items = [
       [pay.mode === 'live' ? 'done' : pay.mode === 'test' ? 'warn' : 'todo', 'Stripe payments',
@@ -154,7 +154,7 @@
       [missingPages.length ? 'todo' : 'done', 'Legal pages', missingPages.length ? `Still empty in js/pages.js: ${missingPages.join(', ')}.` : 'All written.'],
       [location.protocol === 'https:' ? 'done' : 'warn', 'HTTPS', location.protocol === 'https:' ? 'This admin is served over HTTPS.' : "You're on HTTP, which is fine on this computer. The public store must use HTTPS."],
       [noImg ? 'warn' : 'done', 'Product images', noImg ? `${noImg} product(s) have no image.` : 'Every product has an image.'],
-      [ranged ? 'warn' : 'done', 'Products with options', ranged ? `${ranged} product(s) have a price range and can't be bought online until their options are listed as separate products.` : 'Every product can be bought online.'],
+      [ranged ? 'warn' : 'done', 'Products with options', ranged ? `${ranged} product(s) have a price range but no options, so they can't be bought online. Add an options column, e.g. 2 m=448.50; 3 m=487.50.` : 'Every product can be bought online.'],
     ];
     $('pay-mode').className = 'status ' + pay.mode;
     $('pay-mode').textContent = { live: 'Live payments', test: 'Test payments', off: 'Payments off' }[pay.mode];
@@ -203,6 +203,7 @@
     if (!isNaN(min) && !isNaN(max) && min > max) errors.push('Minimum price is above maximum');
     if (!r.broad_product_group) warns.push('No product type');
     if (!r.site_categories) warns.push('No categories');
+    if (r.options && r.options.split(';').map(s => s.trim()).filter(Boolean).some(s => !/^.+=\s*\d+([.,]\d{1,2})?\s*$/.test(s))) warns.push('options should look like: 2 m=448.50; 3 m=487.50');
     if (linksOf(r).some(u => !/^https?:\/\/[^\s]+$/i.test(u))) warns.push('product_url should be a full link starting with https://');
     return { errors, warns };
   }
@@ -611,7 +612,7 @@
   $('dl-current').addEventListener('click', () => download('products.csv', toCSV(outCols(), state.current.rows)));
   $('dl-template').addEventListener('click', () => download('products-template.csv', toCSV(STANDARD, [{
     product_name: 'Example product (delete this row)', broad_product_group: 'Pool', site_categories: 'Accessories; Pools',
-    minimum_price_eur: '100.00', maximum_price_eur: '150.00', currency: 'EUR',
+    minimum_price_eur: '100.00', maximum_price_eur: '150.00', option_name: 'Size', options: 'Small=100.00; Large=150.00', currency: 'EUR',
     short_description: 'One or two sentences shown next to the price and in search results.',
     description: 'The full description. Leave a blank line between paragraphs.\n\nSimple HTML also works: <p>, <ul>/<li>, <strong>, <table>.', image: '', gallery: '', product_url: 'https://supplier.example.com/products/example-product',
   }])));

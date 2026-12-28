@@ -116,7 +116,9 @@ Optional columns:
 - `image` (the main image) and `gallery` (extra images, separated by `;`). Each value is a path such as `images/x.jpg` or an `https://` URL.
 - `product_url`: a link to the product's page on another website, such as your supplier's (several links can be separated by `;`). It isn't shown in the shop. After publishing, use **4. Images from product links** on the admin page: it finds the images on each page and you tick which ones to save. Only the ticked images are downloaded to the server's `images/` folder and added to the product. Image URLs already in `image` or `gallery` can be saved the same way, so the shop no longer depends on the other site. Only save images you have permission to use.
 
-A product whose minimum and maximum prices differ counts as having options, and can't be bought online.
+- `options`: the buyable options with their prices, separated by `;`, for example `2 m=448.50; 3 m=487.50; 4 × 3 m=617.50`. The product page then shows a picker; each option goes in the cart and to Stripe with its own price, which the server takes from the catalogue. The price range is worked out from the options. `option_name` says what the options are called (default `Size`).
+
+A product whose minimum and maximum prices differ but that has no `options` can't be bought online; it shows a "Contact us to order" button instead.
 
 To rebuild by hand after editing `data/products.csv`, run `node tools/build-data.mjs`.
 

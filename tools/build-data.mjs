@@ -65,6 +65,24 @@ export function cleanHTML(src) {
 }
 const plain = s => String(s || '').replace(/<[^>]*>/g, ' ').replace(/&nbsp;|&#160;/g, ' ').replace(/\s+/g, ' ').trim();
 
+// Buyable options (e.g. sizes): `options` = "label=price; label=price", `option_name` = what the
+// options are called (default "Size"). When a product has options, its price range comes from them
+// and each option can be bought online at its own price.
+function parseOptions(src, name, warnings) {
+  const out = [], keys = new Set();
+  for (const part of String(src || '').split(';').map(s => s.trim()).filter(Boolean)) {
+    const i = part.lastIndexOf('=');
+    const label = (i > 0 ? part.slice(0, i) : '').trim().replace(/\s+/g, ' ');
+    const price = Number((i > 0 ? part.slice(i + 1) : '').trim().replace(',', '.'));
+    if (!label || label.length > 80 || !(price > 0) || price > 1e6) { warnings.push(`${name}: ignored option "${part}" (use label=price, e.g. 2 m=448.50)`); continue; }
+    let key = slug(label) || 'option'; const base = key; let n = 2;
+    while (keys.has(key)) key = `${base}-${n++}`;
+    keys.add(key);
+    out.push({ key, label, price: Math.round(price * 100) / 100 });
+  }
+  return out;
+}
+
 // Returns { products, categories, warnings, errors }. Throws only if the header is unusable.
 // `root` is the folder image paths are relative to (the storage folder).
 export function buildCatalogue(csvText, root = '.') {
@@ -85,15 +103,21 @@ export function buildCatalogue(csvText, root = '.') {
     while (seen.has(s)) s = `${base}-${n++}`;
     if (s !== base) warnings.push(`Row ${line}: duplicate product name "${o.product_name}"`);
     seen.add(s);
-    const isRange = o.price_is_variant_range ? o.price_is_variant_range.toLowerCase() === 'yes' : min !== max;
+    const options = parseOptions(o.options, o.product_name, warnings);
+    let lo = min, hi = max;
+    if (options.length) {
+      lo = Math.min(...options.map(x => x.price)); hi = Math.max(...options.map(x => x.price));
+      if (lo !== min || hi !== max) warnings.push(`${o.product_name}: option prices run ${fmt(lo)}–${fmt(hi)}, so the min/max price columns (${fmt(min)}–${fmt(max)}) were ignored`);
+    }
+    const isRange = options.length ? lo !== hi : o.price_is_variant_range ? o.price_is_variant_range.toLowerCase() === 'yes' : min !== max;
     const images = [...new Set([
       ...(o.image || '').split(';'), ...(o.gallery || '').split(';'), ...(o.Images || '').split(','),
     ].map(x => cleanImage(x, o.product_name, warnings, root)).filter(Boolean))];
     products.push({
       id: products.length + 1, slug: s, name: o.product_name, group: o.broad_product_group,
       categories: o.site_categories.split(';').map(c => c.trim()).filter(Boolean),
-      priceLabel: o.displayed_price_eur || (isRange ? `${fmt(min)}–${fmt(max)}` : fmt(min)),
-      min, max, isRange, currency: o.currency || 'EUR', checked: o.checked_date || '', images,
+      priceLabel: (!options.length && o.displayed_price_eur) || (isRange ? `${fmt(lo)}–${fmt(hi)}` : fmt(lo)),
+      min: lo, max: hi, isRange, optionName: options.length ? (o.option_name || 'Size').slice(0, 40) : '', options, currency: o.currency || 'EUR', checked: o.checked_date || '', images,
       short: plain(o.short_description).slice(0, 600), description: cleanHTML(o.description),
     });
   });

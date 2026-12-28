@@ -19,14 +19,20 @@
   // In-memory state uses product ids; localStorage keeps product slugs, so a saved cart
   // still points at the right products after the catalogue is re-uploaded.
   const idOf = s => bySlug[s] && bySlug[s].id;
+  // Options (e.g. sizes): a product with options is bought per option, at that option's price.
+  const opts = p => (p && p.options) || [];
+  const optOf = (p, key) => opts(p).find(o => o.key === key);
+  const buyable = (p, key) => opts(p).length ? !!optOf(p, key) : !p.isRange;
+  const lineKey = (id, opt) => id + '_' + (opt || '');
   const state = {
-    cart: store.get('cart_v2', []).filter(i => idOf(i.slug) && !bySlug[i.slug].isRange && i.qty > 0)
-      .map(i => ({ id: idOf(i.slug), qty: Math.min(99, i.qty | 0) })),
+    cart: store.get('cart_v2', []).map(i => { const p = bySlug[i.slug]; return p && !i.opt && opts(p).length === 1 ? { ...i, opt: opts(p)[0].key } : i; })
+      .filter(i => bySlug[i.slug] && i.qty > 0 && buyable(bySlug[i.slug], i.opt))
+      .map(i => ({ id: idOf(i.slug), opt: opts(bySlug[i.slug]).length ? i.opt : '', qty: Math.min(99, i.qty | 0) })),
     wishlist: store.get('wishlist_v2', []).map(idOf).filter(Boolean),
     compare: store.get('compare_v2', []).map(idOf).filter(Boolean),
   };
   const save = k => {
-    const v = k === 'cart' ? state.cart.map(i => ({ slug: byId[i.id].slug, qty: i.qty })) : state[k].map(id => byId[id].slug);
+    const v = k === 'cart' ? state.cart.map(i => ({ slug: byId[i.id].slug, opt: i.opt, qty: i.qty })) : state[k].map(id => byId[id].slug);
     store.set(k + '_v2', v); updateBadges();
   };
   let checkoutMode = 'unknown'; // 'off' | 'test' | 'live', from /api/status
@@ -65,11 +71,12 @@
 
   function card(p) {
     const inWish = state.wishlist.includes(p.id), inCmp = state.compare.includes(p.id);
-    const buy = p.isRange
-      ? `<a class="btn sm ghost" href="/product/${p.slug}">View options</a>`
-      : `<button class="btn sm" data-add="${p.id}">Add to cart</button>`;
+    const many = opts(p).length > 1;
+    const buy = many ? `<a class="btn sm" href="/product/${p.slug}">Choose ${esc(p.optionName.toLowerCase())}</a>`
+      : p.isRange && !opts(p).length ? `<a class="btn sm ghost" href="/product/${p.slug}">View options</a>`
+      : `<button class="btn sm" data-add="${p.id}"${opts(p).length ? ` data-opt="${opts(p)[0].key}"` : ''}>Add to cart</button>`;
     return `<li><article class="card">
-      <a class="media" href="/product/${p.slug}" tabindex="-1" aria-hidden="true">${thumb(p)}${p.isRange ? '<span class="tag">Options</span>' : ''}</a>
+      <a class="media" href="/product/${p.slug}" tabindex="-1" aria-hidden="true">${thumb(p)}${many || p.isRange ? '<span class="tag">Options</span>' : ''}</a>
       <div class="body">
         <p class="cats">${esc(p.group)}</p>
         <h3><a href="/product/${p.slug}">${esc(p.name)}</a></h3>
@@ -241,7 +248,17 @@
     const primary = p.categories.find(c => c !== 'Accessories') || p.categories[0];
     const related = products.filter(x => x.id !== p.id && (x.group === p.group || x.categories.includes(primary))).slice(0, 4);
     const inWish = state.wishlist.includes(p.id), inCmp = state.compare.includes(p.id);
-    const buy = p.isRange
+    const os = opts(p);
+    const qtyBox = `<div class="qty"><button type="button" data-step="-1" aria-label="Decrease quantity">−</button><label class="sr-only" for="qty">Quantity</label><input id="qty" type="number" min="1" max="99" value="1" inputmode="numeric"><button type="button" data-step="1" aria-label="Increase quantity">+</button></div>`;
+    const buy = os.length > 1
+      ? `<div class="opt-pick"><label for="opt">${esc(p.optionName)}</label>
+           <select id="opt" data-opt-select>${os.map(o => `<option value="${o.key}">${esc(o.label)} – ${money(o.price)}</option>`).join('')}</select>
+           <p class="opt-price">Price: <b id="opt-price">${money(os[0].price)}</b></p></div>
+         <div class="buy">${qtyBox}<button class="btn" data-add="${p.id}" data-qty-from="qty" data-opt-from="opt">Add to cart</button>`
+      : os.length === 1
+      ? `<p class="opt-one">${esc(p.optionName)}: <b>${esc(os[0].label)}</b></p>
+         <div class="buy">${qtyBox}<button class="btn" data-add="${p.id}" data-qty-from="qty" data-opt="${os[0].key}">Add to cart</button>`
+      : p.isRange
       ? `<p class="notice">This product comes in several options priced from ${money(p.min)} to ${money(p.max)}. Online ordering for this product is coming soon; please <a href="/contact">contact us</a> to order.</p>
          <div class="buy"><a class="btn" href="/contact">Contact us to order</a>`
       : `<div class="buy">
@@ -261,7 +278,7 @@
           <ul class="meta">
             <li><b>Product type</b><span>${esc(p.group)}</span></li>
             <li><b>Categories</b><span>${p.categories.map(c => `<a href="/product-category/${catSlug(c)}">${esc(c)}</a>`).join(', ')}</span></li>
-            <li><b>Price</b><span>${esc(p.priceLabel)}${p.isRange ? ' (depends on option)' : ''}</span></li>
+            <li><b>Price</b><span>${esc(p.priceLabel)}${p.isRange ? ` (depends on ${esc((p.optionName || 'option').toLowerCase())})` : ''}</span></li>
           </ul>
           <div class="accordion">
             <h3><button aria-expanded="true" aria-controls="acc-desc" id="acc-desc-btn">Description</button></h3>
@@ -276,7 +293,11 @@
       ${related.length ? `<section class="section soft"><div class="wrap"><h2>Related products</h2><ul class="grid">${related.map(card).join('')}</ul></div></section>` : ''}`;
   }
 
-  const cartLines = () => state.cart.map(i => ({ ...i, p: byId[i.id], line: byId[i.id].min * i.qty }));
+  const cartLines = () => state.cart.map(i => {
+    const p = byId[i.id], o = optOf(p, i.opt), unit = o ? o.price : p.min;
+    return { ...i, p, o, unit, key: lineKey(i.id, i.opt), line: unit * i.qty };
+  });
+  const optLine = l => l.o ? `<br><small>${esc(l.p.optionName)}: ${esc(l.o.label)}</small>` : '';
   const cartTotal = () => cartLines().reduce((s, l) => s + l.line, 0);
   const cartCount = () => state.cart.reduce((s, i) => s + i.qty, 0);
 
@@ -290,11 +311,11 @@
         <div class="table-wrap"><table class="cart-table">
           <thead><tr><th>Product</th><th>Price</th><th>Quantity</th><th>Subtotal</th><th><span class="sr-only">Remove</span></th></tr></thead>
           <tbody>${lines.map(l => `<tr>
-            <td class="item"><div class="item-cell"><div class="mini-thumb">${thumb(l.p)}</div><a href="/product/${l.p.slug}">${esc(l.p.name)}</a></div></td>
-            <td>${money(l.p.min)}</td>
-            <td><div class="qty"><button type="button" data-cart-step="-1" data-id="${l.id}" aria-label="Decrease quantity of ${esc(l.p.name)}">−</button><label class="sr-only" for="q${l.id}">Quantity of ${esc(l.p.name)}</label><input id="q${l.id}" type="number" min="1" max="99" value="${l.qty}" data-cart-qty="${l.id}"><button type="button" data-cart-step="1" data-id="${l.id}" aria-label="Increase quantity of ${esc(l.p.name)}">+</button></div></td>
+            <td class="item"><div class="item-cell"><div class="mini-thumb">${thumb(l.p)}</div><div><a href="/product/${l.p.slug}">${esc(l.p.name)}</a>${optLine(l)}</div></div></td>
+            <td>${money(l.unit)}</td>
+            <td><div class="qty"><button type="button" data-cart-step="-1" data-id="${l.key}" aria-label="Decrease quantity of ${esc(l.p.name)}">−</button><label class="sr-only" for="q${l.key}">Quantity of ${esc(l.p.name)}</label><input id="q${l.key}" type="number" min="1" max="99" value="${l.qty}" data-cart-qty="${l.key}"><button type="button" data-cart-step="1" data-id="${l.key}" aria-label="Increase quantity of ${esc(l.p.name)}">+</button></div></td>
             <td><b>${money(l.line)}</b></td>
-            <td><button class="link-btn" data-remove="${l.id}">Remove<span class="sr-only"> ${esc(l.p.name)}</span></button></td>
+            <td><button class="link-btn" data-remove="${l.key}">Remove<span class="sr-only"> ${esc(l.p.name)}${l.o ? ' ' + esc(l.o.label) : ''}</span></button></td>
           </tr>`).join('')}</tbody></table></div>
         <div class="totals">
           <h2>Cart totals</h2>
@@ -322,7 +343,7 @@
         <h1>Checkout</h1>
         ${status}
         <div class="table-wrap" style="margin-top:1.5rem"><table><thead><tr><th>Product</th><th>Qty</th><th>Subtotal</th></tr></thead><tbody>
-          ${lines.map(l => `<tr><td>${esc(l.p.name)}</td><td>${l.qty}</td><td>${money(l.line)}</td></tr>`).join('')}
+          ${lines.map(l => `<tr><td>${esc(l.p.name)}${optLine(l)}</td><td>${l.qty}</td><td>${money(l.line)}</td></tr>`).join('')}
           <tr><td colspan="2">Shipping</td><td>Calculated on the next page</td></tr>
           <tr><th colspan="2">Subtotal</th><th>${money(cartTotal())}</th></tr></tbody></table></div>
         <p class="hint" style="margin-top:1rem">You'll enter your delivery address and pay on Stripe's secure payment page. We deliver to EU countries.
@@ -340,7 +361,7 @@
     btn.disabled = true; btn.textContent = 'Opening payment page…'; errEl.hidden = true;
     try {
       const res = await fetch('/api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-        items: state.cart.map(i => ({ slug: byId[i.id].slug, qty: i.qty })),
+        items: state.cart.map(i => ({ slug: byId[i.id].slug, option: i.opt || undefined, qty: i.qty })),
         expectedTotal: Math.round(cartTotal() * 100),
       }) });
       const d = await res.json().catch(() => ({}));
@@ -391,7 +412,7 @@
           ${row('Price', priceHTML)}
           ${row('Product type', p => esc(p.group))}
           ${row('Categories', p => esc(p.categories.join(', ')))}
-          ${row('Options', p => p.isRange ? 'Yes (price varies)' : 'No')}
+          ${row('Options', p => opts(p).length > 1 ? `${opts(p).length} ${esc(p.optionName.toLowerCase())}s` : p.isRange ? 'Yes (price varies)' : 'No')}
           ${row('', p => `<button class="link-btn" data-cmp="${p.id}" aria-pressed="true">Remove<span class="sr-only"> ${esc(p.name)}</span></button>`)}
         </tbody></table></div></div>`;
   }
@@ -457,17 +478,18 @@
   }
 
   // ---------- cart / wishlist / compare actions ----------
-  function addToCart(id, qty) {
-    const p = byId[id]; if (!p || p.isRange) return;
+  function addToCart(id, qty, opt = '') {
+    const p = byId[id]; if (!p || !buyable(p, opt)) return;
+    if (!opts(p).length) opt = '';
     qty = Math.max(1, Math.min(99, qty | 0 || 1));
-    const line = state.cart.find(i => i.id === id);
-    line ? (line.qty = Math.min(99, line.qty + qty)) : state.cart.push({ id, qty });
+    const line = state.cart.find(i => i.id === id && i.opt === opt);
+    line ? (line.qty = Math.min(99, line.qty + qty)) : state.cart.push({ id, opt, qty });
     save('cart'); renderDrawer(); openDrawer();
   }
-  function setQty(id, qty) {
-    const line = state.cart.find(i => i.id === id); if (!line) return;
+  function setQty(key, qty) {
+    const line = state.cart.find(i => lineKey(i.id, i.opt) === key); if (!line) return;
     qty = parseInt(qty, 10);
-    if (!qty || qty < 1) state.cart = state.cart.filter(i => i.id !== id); else line.qty = Math.min(99, qty);
+    if (!qty || qty < 1) state.cart = state.cart.filter(i => i !== line); else line.qty = Math.min(99, qty);
     save('cart'); renderDrawer(); if (parseHash().parts[0] === 'cart') rerenderKeepFocus();
   }
   function toggleList(k, id, label) {
@@ -499,8 +521,8 @@
     document.getElementById('drawer-body').innerHTML = lines.length ? `
       <ul class="drawer-items">${lines.map(l => `<li>
         <div class="mini-thumb">${thumb(l.p)}</div>
-        <div class="info"><a href="/product/${l.p.slug}">${esc(l.p.name)}</a><br>${l.qty} × ${money(l.p.min)}</div>
-        <button class="icon-btn" data-remove="${l.id}" aria-label="Remove ${esc(l.p.name)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="info"><a href="/product/${l.p.slug}">${esc(l.p.name)}</a>${optLine(l)}<br>${l.qty} × ${money(l.unit)}</div>
+        <button class="icon-btn" data-remove="${l.key}" aria-label="Remove ${esc(l.p.name)}${l.o ? ' ' + esc(l.o.label) : ''}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </li>`).join('')}</ul>
       <div class="drawer-foot">
         <div class="totals" style="border:0;padding:0"><div class="row total"><span>Subtotal</span><span>${money(cartTotal())}</span></div></div>
@@ -547,11 +569,12 @@
     }
     if (t.dataset.add) {
       const qtyEl = t.dataset.qtyFrom && document.getElementById(t.dataset.qtyFrom);
-      addToCart(+t.dataset.add, qtyEl ? +qtyEl.value : 1);
+      const optEl = t.dataset.optFrom && document.getElementById(t.dataset.optFrom);
+      addToCart(+t.dataset.add, qtyEl ? +qtyEl.value : 1, optEl ? optEl.value : (t.dataset.opt || ''));
     } else if (t.dataset.wish) toggleList('wishlist', +t.dataset.wish, 'wishlist');
     else if (t.dataset.cmp) toggleList('compare', +t.dataset.cmp, 'compare');
-    else if (t.dataset.remove) { const id = +t.dataset.remove; state.cart = state.cart.filter(i => i.id !== id); save('cart'); renderDrawer(); toast('Removed from cart'); if (parseHash().parts[0] === 'cart') rerenderKeepFocus(); }
-    else if (t.dataset.cartStep) { const id = +t.dataset.id; const l = state.cart.find(i => i.id === id); if (l) setQty(id, l.qty + +t.dataset.cartStep); }
+    else if (t.dataset.remove) { const k = t.dataset.remove; state.cart = state.cart.filter(i => lineKey(i.id, i.opt) !== k); save('cart'); renderDrawer(); toast('Removed from cart'); if (parseHash().parts[0] === 'cart') rerenderKeepFocus(); }
+    else if (t.dataset.cartStep) { const k = t.dataset.id; const l = state.cart.find(i => lineKey(i.id, i.opt) === k); if (l) setQty(k, l.qty + +t.dataset.cartStep); }
     else if (t.dataset.step) { const q = document.getElementById('qty'); q.value = Math.max(1, Math.min(99, (+q.value || 1) + +t.dataset.step)); }
     else if (t.dataset.gallery) {
       const p = bySlug[parseHash().parts[1]]; const i = +t.dataset.gallery; const main = document.getElementById('gallery-main');
@@ -594,7 +617,11 @@
       const { parts, params } = parseHash(); params.set(t.dataset.param, t.value); params.delete('page');
       if (t.dataset.param === 'sort' && t.value === 'default') params.delete('sort');
       navigate(setParams('/' + parts.join('/'), params));
-    } else if (t.dataset.cartQty) setQty(+t.dataset.cartQty, t.value);
+    } else if (t.dataset.cartQty) setQty(t.dataset.cartQty, t.value);
+    else if (t.dataset.optSelect !== undefined) {
+      const p = bySlug[parseHash().parts[1]], o = optOf(p, t.value), el = document.getElementById('opt-price');
+      if (o && el) el.textContent = money(o.price);
+    }
     else if (t.id === 'qty') t.value = Math.max(1, Math.min(99, parseInt(t.value, 10) || 1));
   });
   document.addEventListener('submit', e => {

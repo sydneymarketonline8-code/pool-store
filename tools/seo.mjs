@@ -33,6 +33,7 @@ function productLd(p, base, store) {
     ...(p.short || p.description ? { description: (p.short || p.description.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 5000) } : {}),
     offers: p.isRange
       ? { '@type': 'AggregateOffer', priceCurrency: 'EUR', lowPrice: p.min.toFixed(2), highPrice: p.max.toFixed(2), url,
+          ...(p.options?.length ? { offerCount: p.options.length, offers: p.options.map(o => ({ '@type': 'Offer', name: o.label, price: o.price.toFixed(2), priceCurrency: 'EUR', url })) } : {}),
           seller: { '@type': 'Organization', name: store.business?.legalName || store.name } }
       : { '@type': 'Offer', priceCurrency: 'EUR', price: p.min.toFixed(2), url,
           seller: { '@type': 'Organization', name: store.business?.legalName || store.name } },
@@ -79,7 +80,7 @@ export function pageMeta(pathname, search, base, catalogue, site) {
       content = `<nav aria-label="Breadcrumb"><a href="/">Home</a> / <a href="/shop">Shop</a>${cat ? ` / <a href="/product-category/${esc(cat.slug)}">${esc(cat.name)}</a>` : ''}</nav>
         <h1>${esc(p.name)}</h1><p>${p.isRange ? `${money(p.min)} – ${money(p.max)}` : money(p.min)}</p><p>${esc(p.group)}</p>
         <p>Categories: ${p.categories.map(c => { const s = categories.find(x => x.name === c); return s ? `<a href="/product-category/${esc(s.slug)}">${esc(c)}</a>` : esc(c); }).join(', ')}</p>
-        ${p.short ? `<p>${esc(p.short)}</p>` : ''}${p.images.map(i => `<img src="${esc(abs(base, i))}" alt="${esc(p.name)}">`).join('')}
+        ${p.short ? `<p>${esc(p.short)}</p>` : ''}${p.options?.length ? `<h2>${esc(p.optionName)}</h2><ul>${p.options.map(o => `<li>${esc(o.label)}: ${money(o.price)}</li>`).join('')}</ul>` : ''}${p.images.map(i => `<img src="${esc(abs(base, i))}" alt="${esc(p.name)}">`).join('')}
         ${p.description ? `<h2>Description</h2>${p.description}` : ''}`;
     }
   } else if (a === 'product-category' && b && parts.length === 2) {

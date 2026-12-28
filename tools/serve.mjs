@@ -186,8 +186,16 @@ async function storeApi(req, res, path) {
       const p = bySlug(String(it.slug || ''));
       const q = Number(it.qty);
       if (!p) return json(res, 409, { error: 'A product in your cart is no longer available. Please review your cart.', refresh: true });
-      if (p.isRange) return json(res, 409, { error: `${p.name} needs an option chosen and can't be bought online yet.`, refresh: true });
       if (!Number.isInteger(q) || q < 1 || q > 99) return json(res, 400, { error: 'Invalid quantity.' });
+      // Products with options are priced per option, taken from the catalogue, never from the browser.
+      const opts = p.options || [];
+      if (opts.length) {
+        const o = opts.find(x => x.key === String(it.option || ''));
+        if (!o) return json(res, 409, { error: `Please choose a ${(p.optionName || 'size').toLowerCase()} for ${p.name}.`, refresh: true });
+        lines.push({ name: `${p.name} – ${o.label}`, unitAmount: Math.round(o.price * 100), quantity: q, productId: `${p.slug}:${o.key}` });
+        continue;
+      }
+      if (p.isRange) return json(res, 409, { error: `${p.name} can't be bought online yet. Please contact us to order.`, refresh: true });
       lines.push({ name: p.name, unitAmount: Math.round(p.min * 100), quantity: q, productId: p.slug });
     }
     const total = lines.reduce((s, l) => s + l.unitAmount * l.quantity, 0);

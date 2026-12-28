@@ -14,6 +14,8 @@ window.CATALOGUE = {
    "min": 194.35,
    "max": 194.35,
    "isRange": false,
+   "optionName": "",
+   "options": [],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -33,6 +35,8 @@ window.CATALOGUE = {
    "min": 292.5,
    "max": 292.5,
    "isRange": false,
+   "optionName": "",
+   "options": [],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -51,6 +55,8 @@ window.CATALOGUE = {
    "min": 259.35,
    "max": 259.35,
    "isRange": false,
+   "optionName": "",
+   "options": [],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -70,11 +76,59 @@ window.CATALOGUE = {
    "min": 649.35,
    "max": 3575,
    "isRange": true,
+   "optionName": "Size",
+   "options": [
+    {
+     "key": "200-100-cm",
+     "label": "200 × 100 cm",
+     "price": 649.35
+    },
+    {
+     "key": "300-120-cm",
+     "label": "300 × 120 cm",
+     "price": 909.35
+    },
+    {
+     "key": "300-150-cm",
+     "label": "300 × 150 cm",
+     "price": 1039.35
+    },
+    {
+     "key": "370-120-cm",
+     "label": "370 × 120 cm",
+     "price": 1104.35
+    },
+    {
+     "key": "400-150-cm",
+     "label": "400 × 150 cm",
+     "price": 1300
+    },
+    {
+     "key": "500-120-cm",
+     "label": "500 × 120 cm",
+     "price": 1430
+    },
+    {
+     "key": "500-150-cm",
+     "label": "500 × 150 cm",
+     "price": 1690
+    },
+    {
+     "key": "600-150-cm",
+     "label": "600 × 150 cm",
+     "price": 2210
+    },
+    {
+     "key": "1000-120-cm",
+     "label": "1000 × 120 cm",
+     "price": 3575
+    }
+   ],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
-   "short": "A round inflatable pool with firm Drop Stitch walls and an Emerald Gray finish. Ten sizes from 2 m to 10 m; sets up without special tools.",
-   "description": "<p>This round pool gives you the look of a permanent pool without the building work. Its Drop Stitch walls are rigid and strong yet keep a little give, and the materials are made to handle UV light and changing temperatures with very little upkeep.</p><p>The Emerald Gray finish sits comfortably in a city courtyard or a country garden. Choose from small plunge sizes up to a 10 m pool for professional use.</p><table><tbody><tr><th>Diameter</th><th>Height</th><th>Weight</th><th>Suggested for</th></tr><tr><td>2 m</td><td>0.5 m</td><td>15 kg</td><td>1–2 people</td></tr><tr><td>3 m</td><td>1.2 / 1.5 m</td><td>45 kg</td><td>2–3 people</td></tr><tr><td>3.7 m</td><td>1.2 m</td><td>58 kg</td><td>3–4 people</td></tr><tr><td>4 m</td><td>1.5 m</td><td>78 kg</td><td>4–5 people</td></tr><tr><td>4.6 m</td><td>1.2 m</td><td>78 kg</td><td>5–6 people</td></tr><tr><td>5 m</td><td>1.2 / 1.5 m</td><td>88 / 110 kg</td><td>6–7 people</td></tr><tr><td>5.5 m</td><td>1.2 m</td><td>102 kg</td><td>7–8 people</td></tr><tr><td>6 m</td><td>1.2 / 1.6 / 1.3 m</td><td>115 / 135 / 135 kg</td><td>8–10 people</td></tr><tr><td>7.3 m</td><td>1.3 m</td><td>160 kg</td><td>10–12 people</td></tr><tr><td>10 m</td><td>1.2 m</td><td>250 kg</td><td>12–15 people (professional use)</td></tr></tbody></table><p>Everything you need comes in the kit, with step-by-step instructions, and no special tools are required.</p>"
+   "short": "A round inflatable pool with firm Drop Stitch walls and an Emerald Gray finish. Nine sizes from 2 m to 10 m across; no special tools needed.",
+   "description": "<p>This round pool gives you the look of a permanent pool without the building work. Its Drop Stitch walls are rigid and strong yet keep a little give, and the materials are made to handle UV light and changing temperatures with very little upkeep.</p><p>The Emerald Gray finish sits comfortably in a city courtyard or a country garden. Choose from a compact 2 m pool up to a 10 m pool for professional use.</p><table><tbody><tr><th>Diameter</th><th>Height</th><th>Weight</th><th>Suggested for</th></tr><tr><td>2 m</td><td>1 m</td><td></td><td></td></tr><tr><td>3 m</td><td>1.2 m</td><td>45 kg</td><td>2–3 people</td></tr><tr><td>3 m</td><td>1.5 m</td><td>45 kg</td><td>2–3 people</td></tr><tr><td>3.7 m</td><td>1.2 m</td><td>58 kg</td><td>3–4 people</td></tr><tr><td>4 m</td><td>1.5 m</td><td>78 kg</td><td>4–5 people</td></tr><tr><td>5 m</td><td>1.2 m</td><td>88 kg</td><td>6–7 people</td></tr><tr><td>5 m</td><td>1.5 m</td><td>110 kg</td><td>6–7 people</td></tr><tr><td>6 m</td><td>1.5 m</td><td></td><td></td></tr><tr><td>10 m</td><td>1.2 m</td><td>250 kg</td><td>12–15 people (professional use)</td></tr></tbody></table><p>Everything you need comes in the kit, with step-by-step instructions, and no special tools are required.</p>"
   },
   {
    "id": 5,
@@ -88,6 +142,19 @@ window.CATALOGUE = {
    "min": 649.35,
    "max": 779.35,
    "isRange": true,
+   "optionName": "Height",
+   "options": [
+    {
+     "key": "120-cm",
+     "label": "120 cm",
+     "price": 649.35
+    },
+    {
+     "key": "160-cm",
+     "label": "160 cm",
+     "price": 779.35
+    }
+   ],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -107,6 +174,44 @@ window.CATALOGUE = {
    "min": 448.5,
    "max": 780,
    "isRange": true,
+   "optionName": "Size",
+   "options": [
+    {
+     "key": "2-m",
+     "label": "2 m",
+     "price": 448.5
+    },
+    {
+     "key": "3-m",
+     "label": "3 m",
+     "price": 487.5
+    },
+    {
+     "key": "3-7-m",
+     "label": "3.7 m",
+     "price": 552.5
+    },
+    {
+     "key": "4-m",
+     "label": "4 m",
+     "price": 604.5
+    },
+    {
+     "key": "4-3-m",
+     "label": "4 × 3 m",
+     "price": 617.5
+    },
+    {
+     "key": "5-m",
+     "label": "5 m",
+     "price": 637
+    },
+    {
+     "key": "6-3-m",
+     "label": "6 × 3 m",
+     "price": 780
+    }
+   ],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -126,6 +231,14 @@ window.CATALOGUE = {
    "min": 1950,
    "max": 1950,
    "isRange": false,
+   "optionName": "Size",
+   "options": [
+    {
+     "key": "300-120-cm",
+     "label": "300 × 120 cm",
+     "price": 1950
+    }
+   ],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -145,6 +258,8 @@ window.CATALOGUE = {
    "min": 182,
    "max": 182,
    "isRange": false,
+   "optionName": "",
+   "options": [],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -163,6 +278,8 @@ window.CATALOGUE = {
    "min": 97.5,
    "max": 97.5,
    "isRange": false,
+   "optionName": "",
+   "options": [],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -181,6 +298,8 @@ window.CATALOGUE = {
    "min": 188.5,
    "max": 188.5,
    "isRange": false,
+   "optionName": "",
+   "options": [],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -200,6 +319,39 @@ window.CATALOGUE = {
    "min": 422.5,
    "max": 780,
    "isRange": true,
+   "optionName": "Size",
+   "options": [
+    {
+     "key": "2-2-m",
+     "label": "2 × 2 m",
+     "price": 422.5
+    },
+    {
+     "key": "3-2-m",
+     "label": "3 × 2 m",
+     "price": 487.5
+    },
+    {
+     "key": "4-3-m",
+     "label": "4 × 3 m",
+     "price": 552.5
+    },
+    {
+     "key": "4-4-m",
+     "label": "4 × 4 m",
+     "price": 617.5
+    },
+    {
+     "key": "4-5-m",
+     "label": "4 × 5 m",
+     "price": 650
+    },
+    {
+     "key": "4-6-m",
+     "label": "4 × 6 m",
+     "price": 780
+    }
+   ],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -219,6 +371,44 @@ window.CATALOGUE = {
    "min": 1039.35,
    "max": 3249.35,
    "isRange": true,
+   "optionName": "Size",
+   "options": [
+    {
+     "key": "200-200-120-cm",
+     "label": "200 × 200 × 120 cm",
+     "price": 1039.35
+    },
+    {
+     "key": "300-200-120-cm",
+     "label": "300 × 200 × 120 cm",
+     "price": 1299.35
+    },
+    {
+     "key": "400-300-120-cm",
+     "label": "400 × 300 × 120 cm",
+     "price": 1949.35
+    },
+    {
+     "key": "400-200-150-cm",
+     "label": "400 × 200 × 150 cm",
+     "price": 2275
+    },
+    {
+     "key": "600-300-120-cm",
+     "label": "600 × 300 × 120 cm",
+     "price": 2730
+    },
+    {
+     "key": "500-400-120-cm",
+     "label": "500 × 400 × 120 cm",
+     "price": 2918.5
+    },
+    {
+     "key": "600-400-120-cm",
+     "label": "600 × 400 × 120 cm",
+     "price": 3249.35
+    }
+   ],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -239,6 +429,19 @@ window.CATALOGUE = {
    "min": 1293.5,
    "max": 1618.5,
    "isRange": true,
+   "optionName": "Size",
+   "options": [
+    {
+     "key": "2-2-1-2-m",
+     "label": "2 × 2 × 1.2 m",
+     "price": 1293.5
+    },
+    {
+     "key": "3-2-1-2-m",
+     "label": "3 × 2 × 1.2 m",
+     "price": 1618.5
+    }
+   ],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -258,11 +461,29 @@ window.CATALOGUE = {
    "min": 1299.35,
    "max": 1949.35,
    "isRange": true,
+   "optionName": "Size",
+   "options": [
+    {
+     "key": "200-80-cm",
+     "label": "200 × 80 cm",
+     "price": 1299.35
+    },
+    {
+     "key": "230-80-cm",
+     "label": "230 × 80 cm",
+     "price": 1624.35
+    },
+    {
+     "key": "240-100-cm",
+     "label": "240 × 100 cm",
+     "price": 1949.35
+    }
+   ],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
-   "short": "A round, stable cold-water tub for recovery and relaxation after training. Four sizes from 1.8 m to 2.4 m across, for one person up to four.",
-   "description": "<p>Make cold-water immersion part of your routine. This round ice bath is built to be sturdy and stable, so you can lower yourself in fully and safely, whether you train hard or simply enjoy a cold dip to relax.</p><p>Durable materials and good insulation help keep the water cold, and it suits a home wellness corner as well as regular sports use. Choose the size that matches how many people will use it.</p><table><tbody><tr><th>Model</th><th>Diameter</th><th>Height</th><th>Suggested for</th></tr><tr><td>M</td><td>1.8 m</td><td>0.8 m</td><td>1 person</td></tr><tr><td>L</td><td>2 m</td><td>0.8 m</td><td>1 to 2 people</td></tr><tr><td>L+</td><td>2.3 m</td><td>0.8 m</td><td>2 to 3 people</td></tr><tr><td>XL</td><td>2.4 m</td><td>1 m</td><td>2 to 4 people</td></tr></tbody></table>"
+   "short": "A round, stable cold-water tub for recovery and relaxation after training. Three sizes from 2 m to 2.4 m across, for one to four people.",
+   "description": "<p>Make cold-water immersion part of your routine. This round ice bath is built to be sturdy and stable, so you can lower yourself in fully and safely, whether you train hard or simply enjoy a cold dip to relax.</p><p>Durable materials and good insulation help keep the water cold, and it suits a home wellness corner as well as regular sports use. Choose the size that matches how many people will use it.</p><table><tbody><tr><th>Diameter</th><th>Height</th><th>Suggested for</th></tr><tr><td>2 m</td><td>0.8 m</td><td>1 to 2 people</td></tr><tr><td>2.3 m</td><td>0.8 m</td><td>2 to 3 people</td></tr><tr><td>2.4 m</td><td>1 m</td><td>2 to 4 people</td></tr></tbody></table>"
   },
   {
    "id": 15,
@@ -277,6 +498,8 @@ window.CATALOGUE = {
    "min": 324.35,
    "max": 324.35,
    "isRange": false,
+   "optionName": "",
+   "options": [],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
@@ -295,6 +518,8 @@ window.CATALOGUE = {
    "min": 117,
    "max": 117,
    "isRange": false,
+   "optionName": "",
+   "options": [],
    "currency": "EUR",
    "checked": "2026-12-24",
    "images": [],
