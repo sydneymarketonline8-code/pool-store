@@ -2,6 +2,7 @@
 //
 //   node tools/preview.mjs           start: prints a https://….trycloudflare.com link
 //   node tools/preview.mjs stop      end the preview (the link stops working at once)
+//   node tools/preview.mjs lhr       same, but through localhost.run (uses ssh) if Cloudflare's quick tunnels are down
 //
 // The local shop must already be running (node tools/serve.mjs 5173).
 // The preview ends by itself when the laptop sleeps or hibernates, or when this window is closed.
@@ -47,7 +48,11 @@ const proxy = http.createServer((req, res) => {
 });
 await new Promise(r => proxy.listen(PORT, '127.0.0.1', r));
 
-const tunnel = spawn(exe, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT}`], { windowsHide: true });
+const LHR = process.argv[2] === 'lhr';
+const tunnel = LHR
+  ? spawn('ssh', ['-T', '-o', 'StrictHostKeyChecking=accept-new', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=2',
+      '-o', 'ExitOnForwardFailure=yes', '-R', `80:127.0.0.1:${PORT}`, 'nokey@localhost.run', '--', '--output', 'json'], { windowsHide: true })
+  : spawn(exe, ['tunnel', '--no-autoupdate', '--url', `http://127.0.0.1:${PORT}`], { windowsHide: true });
 writeFileSync(PIDS, `${process.pid} ${tunnel.pid}`);
 
 let ended = false;
@@ -59,7 +64,7 @@ function end(reason) {
 }
 let shown = false;
 const onLog = d => {
-  const m = String(d).match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
+  const m = String(d).match(LHR ? /https:\/\/[a-z0-9.-]+\.lhr\.life/ : /https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
   if (m && !shown) { shown = true; console.log(`Preview link: ${m[0]}\nStop it with: node tools/preview.mjs stop`); }
 };
 tunnel.stdout.on('data', onLog); tunnel.stderr.on('data', onLog);
