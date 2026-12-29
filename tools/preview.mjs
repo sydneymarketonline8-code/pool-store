@@ -62,10 +62,13 @@ function end(reason) {
   killTree(tunnel.pid); proxy.close(); rmSync(PIDS, { force: true });
   setTimeout(() => process.exit(0), 300);
 }
-let shown = false;
+let shown = '';
 const onLog = d => {
   const m = String(d).match(LHR ? /https:\/\/[a-z0-9.-]+\.lhr\.life/ : /https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
-  if (m && !shown) { shown = true; console.log(`Preview link: ${m[0]}\nStop it with: node tools/preview.mjs stop`); }
+  if (m && m[0] !== shown) {
+    console.log(shown ? `\nThe link changed. New preview link: ${m[0]}` : `Preview link: ${m[0]}\nStop it with: node tools/preview.mjs stop`);
+    shown = m[0];
+  }
 };
 tunnel.stdout.on('data', onLog); tunnel.stderr.on('data', onLog);
 tunnel.on('exit', () => end('the tunnel closed'));
