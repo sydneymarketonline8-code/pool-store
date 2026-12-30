@@ -314,6 +314,8 @@ th { background: var(--soft); font-size: .9rem; }
 .chat-fab.crisp-on { bottom: 90px; }
 @media (max-width: 760px) { .chat-fab { right: 14px; bottom: 14px; } .fab { width: 52px; height: 52px; } .chat-fab.crisp-on { bottom: 84px; } }
 @media (prefers-reduced-motion: reduce) { .fab { transition: none; } .fab:hover { transform: none; } }
+/* The server sends a plain text copy of each page for search engines; hide it until the shop draws the real page (index.html shows it after 3 s if scripts fail). */
+.pre-render .seo-content { visibility: hidden; }
 .toast { position: fixed; bottom: 1.25rem; left: 50%; transform: translateX(-50%) translateY(150%); background: var(--ink); color: #fff; padding: .7rem 1.2rem; border-radius: 8px; z-index: 60; transition: transform .25s; max-width: calc(100% - 32px); }
 .toast.show { transform: translateX(-50%); }
 
